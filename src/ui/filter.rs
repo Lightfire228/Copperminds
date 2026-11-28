@@ -23,6 +23,12 @@ pub enum FilterByList<T> {
     None,
     Include(Vec<T>),
     Exclude(Vec<T>),
+
+    // TODO
+    // - AnyOf (Vec<T>)
+    // - AllOf (Vec<T>)
+    // - AnyBut(Vec<T>)
+    // - AllBut(Vec<T>, Vec<T>)
 }
 
 impl<Value> FilterByList<Value>

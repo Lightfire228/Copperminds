@@ -19,12 +19,12 @@ use crate::prelude::*;
 use tokio::{select, sync::mpsc::{self, Receiver, Sender, channel}, time::{Instant, sleep}};
 use walkdir::{DirEntry, WalkDir};
 
-type OpenMessage = (Config, String);
+type OpenMessage = (&'static Config, String);
 
 pub struct Index {
     subscribers: Vec<Sender<VaultUpdate>>,
     ecs:         Ecs,
-    config:      Config,
+    config:      &'static Config,
     debounce_tx: Sender<OpenMessage>
 }
 
@@ -46,7 +46,7 @@ pub enum Property {
 
 
 impl Index {
-    pub fn build(config: Config) -> (Self, Receiver<OpenMessage>) {
+    pub fn build(config: &'static Config) -> (Self, Receiver<OpenMessage>) {
         let ecs = build_ecs(&config);
 
         let (tx, rx) = mpsc::channel(100);
@@ -158,8 +158,8 @@ impl Index {
     fn handle_open_in_obsidian(&self, opts: OpenInObsidian) {
         let file = self.ecs.get(opts.id).unwrap();
 
+        let config = self.config;
         // TODO: revenge of the clones
-        let config = self.config.clone();
         let name   = file.file.name.clone();
         let tx     = self.debounce_tx.clone();
 

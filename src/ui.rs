@@ -3,7 +3,6 @@ mod vault_subscription;
 mod key_event;
 mod table_widget;
 mod actions;
-mod queue_type;
 pub mod filter; // TODO: not pub
 
 
@@ -28,13 +27,13 @@ use crate::prelude::*;
 
 type Task = iced::Task<Message>;
 
-pub fn main(tx: Sender<VaultCommand>, config: &Config) {
+pub fn main(tx: Sender<VaultCommand>, config: &'static Config) {
     info!("iced ui");
 
     let env = config.env;
 
     application(
-        move || App::new(tx.clone(), env),
+        move || App::new(tx.clone(), env, config),
         App::update,
         App::view
     )
@@ -56,7 +55,7 @@ struct App {
     vault:      Sender<VaultCommand>,
     ui_mode:    UIMode,
     env:        Env,
-    config:     Config,
+    config:     &'static Config,
 }
 
 #[derive(Debug)]
@@ -80,11 +79,8 @@ enum UIMode {
 }
 
 impl App {
-    fn new(tx: Sender<VaultCommand>, env: Env) -> (Self, Task) {
-        let (component, task) = SelectQueue::new(tx.clone());
-
-        // TODO: pass in config
-        let config = config::get_config(env);
+    fn new(tx: Sender<VaultCommand>, env: Env, config: &'static Config) -> (Self, Task) {
+        let (component, task) = SelectQueue::new(tx.clone(), config);
 
         (
 
@@ -204,12 +200,9 @@ impl App {
         type Action = select_queue::Action;
 
         match action {
-            Action::QueueSelected(queue_type) => {
+            Action::QueueSelected(queue) => {
 
-                // TODO: unwrap
-                let filter = self.config.queues.iter().find(|q| q.name == queue_type.get_config_name()).unwrap();
-
-                let (state, task) = SortQueue::new(queue_type, self.vault.clone(), filter.filter.clone());
+                let (state, task) = SortQueue::new(self.vault.clone(), queue.filter.clone(), queue.name.clone());
 
                 self.ui_mode = state.into();
 
@@ -229,7 +222,7 @@ impl App {
         match action {
             Action::Run(task)    => task.map   (Message::SortQueue),
             Action::NavigateBack => {
-                let (component, task) = SelectQueue::new(tx);
+                let (component, task) = SelectQueue::new(tx, self.config);
 
                 self.ui_mode = component.into();
                 task.map(Message::SelectQueue)

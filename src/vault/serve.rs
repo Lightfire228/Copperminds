@@ -10,9 +10,9 @@ use tokio::{select, sync::mpsc::{self, Receiver, Sender, channel}, time::{Instan
 use walkdir::{DirEntry, WalkDir};
 
 
-pub fn serve(config: &Config) -> Sender<VaultCommand> {
+pub fn serve(config: &'static Config) -> Sender<VaultCommand> {
 
-    let (mut index, open_rx) = Index::build(config.clone());
+    let (mut index, open_rx) = Index::build(config);
 
     index.on_startup();
 

@@ -4,6 +4,7 @@ use std::mem;
 
 use iced::advanced::graphics::core::event;
 use iced::advanced::renderer::Quad;
+use iced::advanced::widget::tree::State;
 use iced::border::Radius;
 use iced::widget::{Text, text};
 use iced::{Border, Color, Element, Length, Padding, Shadow, Size, color};
@@ -155,13 +156,22 @@ where
         limits:   &Limits,
     )
         -> Node
+
     {
+
+        let blank_node = || Node::new(limits.min());
+
+        if let State::None = &tree.state {
+            warn!("Stateless tree layout");
+            return blank_node();
+        }
+
         let state: &mut TableState = tree.state.downcast_mut();
 
         state.rows_visible = (limits.max().height / self.row_height).floor() as usize;
 
         if self.cells.is_empty() {
-            return Node::new(limits.min());
+            return blank_node();
         }
 
         let cols = self.cols.len();
@@ -281,6 +291,13 @@ where
         viewport: &iced::Rectangle,
     ) {
 
+        if let State::None = &tree.state {
+            warn!("Stateless tree draw");
+            return;
+        }
+
+
+
         let state: &TableState = tree.state.downcast_ref();
 
         let bounds = layout.bounds();
@@ -346,7 +363,14 @@ where
         _viewport:  &iced::Rectangle,
     )
     {
+
+        if let State::None = &tree.state {
+            warn!("Stateless tree update");
+            return;
+        }
+
         let state: &mut TableState = tree.state.downcast_mut();
+
 
         if state.rows_visible != state.last_callback {
             state.last_callback = state.rows_visible;

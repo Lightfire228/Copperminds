@@ -1,11 +1,12 @@
 use iced::{Element, keyboard::Key, widget::container};
 use iced::widget::{column, text};
+use smol_str::StrExt;
 use tokio::sync::mpsc::Sender;
 
+use crate::config::{self, Config, ConfigQueue};
 use crate::ui::components::vault_stats::{self, VaultStatsComponent};
 use crate::ui::key_event::KeyPressed;
 use crate::ui::{UIMode};
-use crate::ui::queue_type::QueueType;
 use crate::vault::command::{VaultCommand, VaultUpdate};
 
 
@@ -13,6 +14,7 @@ use crate::vault::command::{VaultCommand, VaultUpdate};
 pub struct SelectQueue {
     _vault: Sender<VaultCommand>,
     stats:  VaultStatsComponent,
+    config: &'static Config,
 }
 
 type Task = iced::Task<Message>;
@@ -25,19 +27,20 @@ pub enum Message {
 
 #[derive(Debug)]
 pub enum Action {
-    QueueSelected(QueueType),
+    QueueSelected(&'static ConfigQueue),
     Run          (Task),
 }
 
 
 impl SelectQueue {
 
-    pub fn new(vault: Sender<VaultCommand>) -> (Self, Task) {
+    pub fn new(vault: Sender<VaultCommand>, config: &'static Config) -> (Self, Task) {
         let (stats, task) = VaultStatsComponent::new(vault.clone());
 
         (
             Self {
                 stats,
+                config,
                 _vault: vault,
             },
             task.map(Message::VaultStats)
@@ -45,12 +48,15 @@ impl SelectQueue {
     }
 
     pub fn view(&self) -> Element<'_, Message> {
+
+        let queues = self.config.queues.iter().map(|q| {
+            text!("{} - {}", &q.key, &q.name).into()
+        });
+
         container(
             column![
                 text!("Select queue type"),
-                text!("T - Sort Inbox"),
-                text!("A - Sort Actionables"),
-                // text!("N - Nuke Actionables"),
+                column(queues),
                 text!(""),
                 self.stats.view().map(Message::VaultStats),
             ],
@@ -83,13 +89,8 @@ impl SelectQueue {
             return None;
         };
 
-        let queue = match key.as_str() {
-            "t" => QueueType::Inbox,
-            "a" => QueueType::Actionables,
-            _   => {
-                return None;
-            }
-        };
+        let queue: &'static _ = self.config.queues.iter().find(|q| q.key.to_lowercase_smolstr() == key.to_lowercase_smolstr())?;
+
 
         Some(Action::QueueSelected(queue))
     }

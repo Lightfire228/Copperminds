@@ -7,20 +7,43 @@ vault_name: Notes_dev
 
 queues:
   Inbox:
-    needs_sorted: true
+    key: T
+
+    filter:
+      needs_sorted: true
 
   Open Actionables:
-    is_open: true
+    key: A
+    filter:
+      is_open: true
 
-    by_action:
-      include:
-        - todo
-        # - backlog
-        # - askdhjf
+      by_action:
+        include:
+          - todo
+          # - backlog
+          # - askdhjf
 
-    by_tags:
-      # any of
-      include:
-        # - foo
-        - bar
-        # - baz
+      by_tags:
+        # any of
+        include:
+          # - foo
+          - bar
+          # - baz
+
+  Baz Actionables:
+    key: B
+    filter:
+      is_open: true
+
+      by_action:
+        include:
+          - todo
+          # - backlog
+          # - askdhjf
+
+      by_tags:
+        # any of
+        include:
+          # - foo
+          # - bar
+          - baz

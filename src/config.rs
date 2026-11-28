@@ -67,6 +67,7 @@ pub struct Config {
 pub struct ConfigQueue {
     pub name:   String,
     pub filter: UiFilter,
+    pub key:    String,
 }
 
 

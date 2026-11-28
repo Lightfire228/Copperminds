@@ -32,7 +32,8 @@ pub fn parse_config_file(env: Env, text: &str) -> Config {
         queues: config.queues.into_iter()
             .map(|(name, value)| Ok(ConfigQueue {
                 name,
-                filter: value.try_into()?
+                filter: value.filter.try_into()?,
+                key:    value.key,
             }))
             .collect::<Result<Vec<_>, String>>()
             .unwrap()
@@ -50,6 +51,11 @@ struct YamlConfig {
 
 #[derive(Debug, Default, Serialize, Deserialize, Clone) ]
 struct YamlQueue {
+    pub key:    String,
+    pub filter: YamlFilter,
+}
+#[derive(Debug, Default, Serialize, Deserialize, Clone) ]
+struct YamlFilter {
     pub needs_sorted: Option<bool>,
     pub is_open:      Option<bool>,
     pub by_action:    Option<YamlFilterList>,
@@ -62,10 +68,10 @@ struct YamlFilterList {
     pub exclude: Option<Vec<String>>,
 }
 
-impl TryFrom<YamlQueue> for UiFilter {
+impl TryFrom<YamlFilter> for UiFilter {
     type Error = String;
 
-    fn try_from(val: YamlQueue) -> Result<Self, Self::Error> {
+    fn try_from(val: YamlFilter) -> Result<Self, Self::Error> {
 
         Ok(Self {
             by_action:    val.by_action.try_into()?,

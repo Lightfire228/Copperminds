@@ -27,7 +27,7 @@ async fn main() {
     let env = Env::Dev;
 
     // let log_level = log::LevelFilter::Info;
-    let log_level = log::LevelFilter::Debug;
+    let log_level = log::LevelFilter::Trace;
 
     formatted_timed_builder()
         .filter_module("",            log::LevelFilter::Warn)
@@ -36,7 +36,7 @@ async fn main() {
         .init()
     ;
 
-    let config = config::get_config(env);
+    let config: &'static _ = Box::leak(Box::new(config::get_config(env)));
 
 
     println!("\n\n---\n");

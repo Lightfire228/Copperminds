@@ -4,6 +4,7 @@ use std::usize;
 
 use file_id::FileId;
 use iced::advanced::overlay::Element as AdvancedElement;
+use iced::mouse::Interaction::Text;
 use iced::{Renderer, color};
 use iced::advanced::{Widget};
 use iced::{Alignment, Color, Length, Size, border, keyboard};
@@ -73,86 +74,38 @@ impl FileTable {
 
     pub fn view(&self) -> Element<'_, Message> {
 
-        macro_rules! get_cursor {
-            ($row:expr, $carat:expr) => {{
-                let cursor = if self.cursor == $row {
-                    $carat
-                }
-                else {
-                    ""
-                };
-
-                text!("{cursor}")
-                    .wrapping(text::Wrapping::None)
-                    .align_y (Alignment::Center)
-                    .into    ()
-            }};
-        }
-
-        fn get_file_name<'a>(file: &FileView) -> Element<'a, Message> {
-            text!("{}", file.name)
-                .wrapping(text::Wrapping::None)
-                .align_y (Alignment::Center)
-                .into    ()
-        }
-
-        fn get_row_num<'a>(row: usize) -> Element<'a, Message> {
-            text!("{row:>4}")
-                .wrapping(text::Wrapping::None)
-                .align_y (Alignment::Center)
-                .align_x (Alignment::Start)
-                .into    ()
-        }
-
-        fn get_tags<'a>(file: &FileView) -> Element<'a, Message> {
-            let tags: Vec<_> = file
-                .props
-                .iter()
-                .filter_map(|x| match x {
-                    Property::Tag(tag) => Some(tag.as_str()),
-
-                    _ => None
-                })
-                .collect()
+        if self.files.is_empty() {
+            return text!("< No results >")
+                .align_x(Alignment::Center)
+                .into   ()
             ;
-
-            let tags = tags.join(", ");
-
-            text!("{tags}")
-                .wrapping(text::Wrapping::None)
-                .align_y (Alignment::Center)
-                .align_x (Alignment::Start)
-                .into    ()
         }
-
-        let divider = || text!(" | ")
-            .wrapping(text::Wrapping::None)
-            .align_y (Alignment::Center)
-            .into    ()
-        ;
 
         let files = self
             .files
             .iter()
+            // TODO: make table widget keep track of cursor and scroll
+            // and just pass in all files to data
             .skip(self.scroll)
             .take(self.rows_visible)
         ;
 
+
         let table: Element<'_, Message> = table_widget::Table::new(
             30.0,
             &[
-                ColInfo { size: Length::Fixed(20.0), col: &|row: Row<FileView>| get_cursor!  (row.y, "> ")},
+                ColInfo { size: Length::Fixed(20.0), col: &|row: Row<FileView>| self.get_cursor(row.y, "> ")},
                 // TODO: cell padding and column dividers
-                ColInfo { size: Length::Shrink,      col: &|row: Row<FileView>| get_row_num  (row.y + self.scroll)},
+                ColInfo { size: Length::Shrink,      col: &|row: Row<FileView>| get_row_num    (row.y + self.scroll +1)},
                 ColInfo { size: Length::Shrink,      col: &|_:   Row<FileView>| divider()},
 
-                ColInfo { size: Length::Shrink,      col: &|row: Row<FileView>| get_tags     (row.data)},
+                ColInfo { size: Length::Shrink,      col: &|row: Row<FileView>| get_tags       (row.data)},
                 ColInfo { size: Length::Shrink,      col: &|_:   Row<FileView>| divider()},
 
-                ColInfo { size: Length::Fill,        col: &|row: Row<FileView>| get_file_name(row.data)},
-                ColInfo { size: Length::Fixed(20.0), col: &|row: Row<FileView>| get_cursor!  (row.y, " <")},
+                ColInfo { size: Length::Fill,        col: &|row: Row<FileView>| get_file_name  (row.data)},
+                ColInfo { size: Length::Fixed(20.0), col: &|row: Row<FileView>| self.get_cursor(row.y, " <")},
             ],
-            files.map(|f| f),
+            files,
             Message::RowsVisible,
         )
             .into()
@@ -161,6 +114,20 @@ impl FileTable {
         table
             // .explain(color!(125, 255, 255))
 
+    }
+
+    fn get_cursor(&self, y: usize, carat: &'static str) -> Element<'_, Message> {
+        let cursor = if self.cursor == y {
+            carat
+        }
+        else {
+            ""
+        };
+
+        text!("{cursor}")
+            .wrapping(text::Wrapping::None)
+            .align_y (Alignment::Center)
+            .into    ()
     }
 
     #[must_use]
@@ -291,4 +258,48 @@ impl FileTable {
 enum Direction {
     Up,
     Down,
+}
+
+
+fn get_file_name<'a>(file: &FileView) -> Element<'a, Message> {
+    text!("{}", file.name)
+        .wrapping(text::Wrapping::None)
+        .align_y (Alignment::Center)
+        .into    ()
+}
+
+fn get_row_num<'a>(row: usize) -> Element<'a, Message> {
+    text!("{row:>4}")
+        .wrapping(text::Wrapping::None)
+        .align_y (Alignment::Center)
+        .align_x (Alignment::Start)
+        .into    ()
+}
+
+fn get_tags<'a>(file: &FileView) -> Element<'a, Message> {
+    let tags: Vec<_> = file
+        .props
+        .iter()
+        .filter_map(|x| match x {
+            Property::Tag(tag) => Some(tag.as_str()),
+
+            _ => None
+        })
+        .collect()
+    ;
+
+    let tags = tags.join(", ");
+
+    text!("{tags}")
+        .wrapping(text::Wrapping::None)
+        .align_y (Alignment::Center)
+        .align_x (Alignment::Start)
+        .into    ()
+}
+
+fn divider<'a>() -> Element<'a, Message> {
+    text!(" | ")
+        .wrapping(text::Wrapping::None)
+        .align_y (Alignment::Center)
+        .into    ()
 }

@@ -18,7 +18,6 @@ use crate::ui::components::prompt::{self, Prompt};
 use crate::ui::key_event::KeyPressed;
 use crate::ui::filter::{UiFilter, FilterByList};
 use crate::ui::{self, UIMode, send_vault_cmd};
-use crate::ui::queue_type::QueueType;
 use crate::vault::command::{DeleteFile, GetProjects, GetTags, IterFilesWith, ModifyFile, ModifyFileKind, OpenInObsidian, VaultCommand, VaultUpdate};
 use crate::vault::ecs::EcsFileView;
 use crate::vault::fm::*;
@@ -27,12 +26,12 @@ use crate::prelude::*;
 
 pub struct SortQueue {
     vault:        Sender<VaultCommand>,
-    queue_type:   QueueType,
 
     file_list:    FileTable,
     prompt:       Prompt,
     tags:         Vec<(String, usize)>,
     filter:       UiFilter,
+    filter_name:  String,
     // command_list: Vec<MenuCommand<UiAction>>
 }
 
@@ -40,20 +39,20 @@ pub struct SortQueue {
 impl SortQueue {
 
     pub fn new(
-        queue_type: QueueType,
-        vault:      Sender<VaultCommand>,
-        filter:     UiFilter,
+        vault:       Sender<VaultCommand>,
+        filter:      UiFilter,
+        filter_name: String,
     )
         -> (Self, Task<Message>)
     {
         (
             Self {
-                vault:     vault .clone(),
-                filter:    filter.clone(), // TODO: avoid cloning this
-                file_list: FileTable::new(),
-                prompt:    Prompt   ::new(),
-                tags:      Vec      ::new(),
-                queue_type,
+                vault:       vault .clone(),
+                filter:      filter.clone(), // TODO: avoid cloning this
+                filter_name: filter_name,
+                file_list:   FileTable::new(),
+                prompt:      Prompt   ::new(),
+                tags:        Vec      ::new(),
             },
             Task::batch([
                 Task::perform(load_files(vault.clone(), filter), Message::LoadFiles),
@@ -98,7 +97,7 @@ impl SortQueue {
             row![
                 container(
                     column![
-                        text!("{}", self.queue_type),
+                        text!("{}", self.filter_name),
                         text!("==="),
                         column(options),
                         text!(""),
