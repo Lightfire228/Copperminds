@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 mod yaml;
 
-use crate::ui::filter::{UiFilter};
+use crate::filter::{VaultFilter};
 
 #[allow(dead_code)] // reason: prod select via const in main
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,7 +66,7 @@ pub struct Config {
 #[derive(Debug, Clone)]
 pub struct ConfigQueue {
     pub name:   String,
-    pub filter: UiFilter,
+    pub filter: VaultFilter,
     pub key:    String,
 }
 

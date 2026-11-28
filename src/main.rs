@@ -2,12 +2,13 @@ pub mod backup;
 pub mod config;
 pub mod file_shit;
 pub mod prelude;
+pub mod filter;
 
 
 mod cli;
 mod collections;
 mod obsidian;
-pub mod ui; // TODO: not pub
+mod ui;
 mod vault;
 mod command_parser;
 
@@ -24,7 +25,7 @@ use crate::config::Env;
 
 #[tokio::main]
 async fn main() {
-    let env = Env::Dev;
+    let env = Env::Prod;
 
     // let log_level = log::LevelFilter::Info;
     let log_level = log::LevelFilter::Trace;
@@ -78,6 +79,7 @@ fn menu() -> Menu {
         }
     ];
 
+    // TODO: make a task launcher from the UI
     // cli::choose("Sorting method", &opts)
     Menu::IcedUI
     // Menu::GenerateVault

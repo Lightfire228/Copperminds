@@ -12,7 +12,7 @@ queues:
     filter:
       needs_sorted: true
 
-  Open Actionables:
+  Foo or Bar Actionables:
     key: A
     filter:
       is_open: true
@@ -21,29 +21,18 @@ queues:
         include:
           - todo
           # - backlog
-          # - askdhjf
 
       by_tags:
         # any of
         include:
-          # - foo
+          - foo
           - bar
-          # - baz
 
   Baz Actionables:
     key: B
     filter:
       is_open: true
 
-      by_action:
-        include:
-          - todo
-          # - backlog
-          # - askdhjf
-
       by_tags:
-        # any of
         include:
-          # - foo
-          # - bar
           - baz

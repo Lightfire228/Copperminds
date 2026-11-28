@@ -3,7 +3,7 @@ use std::default::Default;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{config::{Config, ConfigQueue, Env}, file_shit, ui::filter::{FilterByList::{self, All}, UiFilter}, vault::fm::FmAction};
+use crate::{config::{Config, ConfigQueue, Env}, file_shit, filter::{FilterByList::{self, All}, VaultFilter}, vault::fm::FmAction};
 
 pub fn parse_config_file(env: Env, text: &str) -> Config {
     let mut config: YamlConfig = yaml_serde::from_str(&text)
@@ -68,7 +68,7 @@ struct YamlFilterList {
     pub exclude: Option<Vec<String>>,
 }
 
-impl TryFrom<YamlFilter> for UiFilter {
+impl TryFrom<YamlFilter> for VaultFilter {
     type Error = String;
 
     fn try_from(val: YamlFilter) -> Result<Self, Self::Error> {

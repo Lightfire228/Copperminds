@@ -3,7 +3,6 @@ mod vault_subscription;
 mod key_event;
 mod table_widget;
 mod actions;
-pub mod filter; // TODO: not pub
 
 
 use std::fmt::Display;

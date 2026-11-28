@@ -6,7 +6,7 @@ use crate::vault::{ecs::EcsFileView, fm::{FmAction, FmProject, FmStatus, FmTags,
 
 
 #[derive(Debug, Default, Clone)]
-pub struct UiFilter {
+pub struct VaultFilter {
     pub by_type:      FilterByList<FmType>,
     pub by_action:    FilterByList<FmAction>,
     pub by_status:    FilterByList<FmStatus>,
@@ -24,7 +24,7 @@ pub enum FilterByList<T> {
     Include(Vec<T>),
     Exclude(Vec<T>),
 
-    // TODO
+    // TODO:
     // - AnyOf (Vec<T>)
     // - AllOf (Vec<T>)
     // - AnyBut(Vec<T>)
@@ -69,7 +69,7 @@ where
     }
 }
 
-impl UiFilter {
+impl VaultFilter {
     pub fn matches(&self, file: &EcsFileView) -> bool {
         all(&[
             self.by_type   .matches    (file.type_),

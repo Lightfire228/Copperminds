@@ -324,6 +324,8 @@ pub fn generate_vault() {
 }
 
 fn build_ecs(config: &Config) -> Ecs {
+    let start = Instant::now();
+
     let mut ecs = Ecs::new();
 
     let files = scan_vault(&config)
@@ -341,6 +343,9 @@ fn build_ecs(config: &Config) -> Ecs {
             name:     file_shit::get_file_name(&path),
         });
     }
+
+    let duration = Instant::now() - start;
+    debug!("ECS Build time: {}ms", duration.as_millis());
 
     ecs
 }

@@ -12,11 +12,11 @@ use iced::widget::{Space, column, row, text};
 use crate::collections::Files;
 use crate::command_parser::{CommandExpr, CommandGroup};
 use crate::config::{self, Config, Env};
+use crate::filter::VaultFilter;
 use crate::ui::actions::UiAction;
 use crate::ui::components::file_table::{self, FileTable};
 use crate::ui::components::prompt::{self, Prompt};
 use crate::ui::key_event::KeyPressed;
-use crate::ui::filter::{UiFilter, FilterByList};
 use crate::ui::{self, UIMode, send_vault_cmd};
 use crate::vault::command::{DeleteFile, GetProjects, GetTags, IterFilesWith, ModifyFile, ModifyFileKind, OpenInObsidian, VaultCommand, VaultUpdate};
 use crate::vault::ecs::EcsFileView;
@@ -30,7 +30,7 @@ pub struct SortQueue {
     file_list:    FileTable,
     prompt:       Prompt,
     tags:         Vec<(String, usize)>,
-    filter:       UiFilter,
+    filter:       VaultFilter,
     filter_name:  String,
     // command_list: Vec<MenuCommand<UiAction>>
 }
@@ -40,7 +40,7 @@ impl SortQueue {
 
     pub fn new(
         vault:       Sender<VaultCommand>,
-        filter:      UiFilter,
+        filter:      VaultFilter,
         filter_name: String,
     )
         -> (Self, Task<Message>)
@@ -376,7 +376,7 @@ impl From<Message> for ui::Message {
 }
 
 
-async fn load_files(vault: Sender<VaultCommand>, filter: UiFilter) -> Files {
+async fn load_files(vault: Sender<VaultCommand>, filter: VaultFilter) -> Files {
 
     send_vault_cmd(
         &vault,
