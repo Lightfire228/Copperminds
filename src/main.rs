@@ -24,10 +24,10 @@ use crate::config::Env;
 
 #[tokio::main]
 async fn main() {
-    let env = Env::Prod;
+    let env = Env::Dev;
 
     // let log_level = log::LevelFilter::Info;
-    let log_level = log::LevelFilter::Trace;
+    let log_level = log::LevelFilter::Debug;
 
     formatted_timed_builder()
         .filter_module("",            log::LevelFilter::Warn)

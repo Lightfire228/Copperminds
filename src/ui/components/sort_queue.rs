@@ -32,41 +32,33 @@ pub struct SortQueue {
     file_list:    FileTable,
     prompt:       Prompt,
     tags:         Vec<(String, usize)>,
+    filter:       UiFilter,
     // command_list: Vec<MenuCommand<UiAction>>
-}
-
-
-fn load_filter(queue: QueueType) -> UiFilter {
-
-    // TODO: pass in config
-    let config = config::get_config(Env::Prod);
-
-    match queue {
-
-        QueueType::Inbox       => config.queues.iter().find(|q| q.name == "Inbox")           .unwrap().filter.clone(),
-
-        QueueType::Actionables => config.queues.iter().find(|q| q.name == "Open Actionables").unwrap().filter.clone(),
-    }
 }
 
 
 impl SortQueue {
 
-    pub fn new(queue_type: QueueType, vault: Sender<VaultCommand>) -> (Self, Task<Message>) {
-
+    pub fn new(
+        queue_type: QueueType,
+        vault:      Sender<VaultCommand>,
+        filter:     UiFilter,
+    )
+        -> (Self, Task<Message>)
+    {
         (
             Self {
-                vault:     vault.clone(),
+                vault:     vault .clone(),
+                filter:    filter.clone(), // TODO: avoid cloning this
                 file_list: FileTable::new(),
                 prompt:    Prompt   ::new(),
                 tags:      Vec      ::new(),
                 queue_type,
             },
             Task::batch([
-                Task::perform(load_files(vault.clone(), queue_type), Message::LoadFiles),
-                Task::perform(load_tags (vault),                     Message::LoadTags),
+                Task::perform(load_files(vault.clone(), filter), Message::LoadFiles),
+                Task::perform(load_tags (vault),                 Message::LoadTags),
             ])
-
         )
     }
 
@@ -184,8 +176,8 @@ impl SortQueue {
         let vault = || self.vault.clone();
 
         Task::batch([
-            Task::perform(load_files(vault(), self.queue_type), Message::LoadFiles),
-            Task::perform(load_tags (vault()),                  Message::LoadTags),
+            Task::perform(load_files(vault(), self.filter.clone()), Message::LoadFiles),
+            Task::perform(load_tags (vault()),                      Message::LoadTags),
         ])
 
     }
@@ -385,9 +377,7 @@ impl From<Message> for ui::Message {
 }
 
 
-async fn load_files(vault: Sender<VaultCommand>, queue: QueueType) -> Files {
-
-    let filter = load_filter(queue);
+async fn load_files(vault: Sender<VaultCommand>, filter: UiFilter) -> Files {
 
     send_vault_cmd(
         &vault,

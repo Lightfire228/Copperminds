@@ -3,3 +3,24 @@ folder_excludes: []
 vault_folder: ~/Notes_dev
 
 vault_name: Notes_dev
+
+
+queues:
+  Inbox:
+    needs_sorted: true
+
+  Open Actionables:
+    is_open: true
+
+    by_action:
+      include:
+        - todo
+        # - backlog
+        # - askdhjf
+
+    by_tags:
+      # any of
+      include:
+        # - foo
+        - bar
+        # - baz

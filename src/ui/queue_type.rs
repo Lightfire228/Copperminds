@@ -15,3 +15,13 @@ impl Display for QueueType {
         }
     }
 }
+
+
+impl QueueType {
+    pub fn get_config_name(&self) -> &'static str {
+        match self {
+            QueueType::Inbox       => "Inbox",
+            QueueType::Actionables => "Open Actionables",
+        }
+    }
+}

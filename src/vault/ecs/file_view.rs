@@ -1,6 +1,6 @@
 use yaml_serde::Mapping;
 
-use crate::{prelude::build_regex, vault::{ecs::{File, FileId, components::*}, fm::{FmAction, FmProject, FmStatus, FmType}}};
+use crate::{prelude::build_regex, vault::{ecs::{File, FileId, components::*}, fm::{FmAction, FmProject, FmStatus, FmType::{self, Action}}}};
 
 
 #[derive(Debug)]
@@ -44,6 +44,7 @@ impl<'a> EcsFileView<'a> {
                s != &FmStatus::Archived
             && s != &FmStatus::Completed
         })
+        && (self.type_eq(Action) || self.is_actionable())
     }
 
     pub fn is_info(&'a self) -> bool {

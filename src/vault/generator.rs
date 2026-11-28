@@ -203,8 +203,9 @@ fn generate_actionable(opts: &GeneratorOpts) -> Option<()> {
 
     if let Some(fm) = &mut fm {
         match rand::random_range(0.0 .. 1.0) {
-            0.00 .. 0.20 => { fm.insert("tags".into(), vec!["tag_1"].into()); },
-            0.20 .. 0.40 => { fm.insert("tags".into(), vec!["tag_1", "tag_2"].into()); },
+            0.00 .. 0.20 => { fm.insert("tags".into(), vec!["foo"].into()); },
+            0.20 .. 0.40 => { fm.insert("tags".into(), vec!["foo", "bar"].into()); },
+            0.40 .. 0.60 => { fm.insert("tags".into(), vec!["bar", "baz"].into()); },
             _ => {},
         }
     }

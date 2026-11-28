@@ -18,7 +18,7 @@ use image::ImageFormat;
 use tokio::sync::mpsc::{Sender};
 use tokio::sync::oneshot;
 
-use crate::config::{Config, Env};
+use crate::config::{self, Config, Env};
 use crate::ui::components::select_queue::{self, SelectQueue};
 use crate::ui::components::sort_queue::{self, SortQueue};
 use crate::ui::key_event::KeyPressed;
@@ -56,6 +56,7 @@ struct App {
     vault:      Sender<VaultCommand>,
     ui_mode:    UIMode,
     env:        Env,
+    config:     Config,
 }
 
 #[derive(Debug)]
@@ -82,12 +83,16 @@ impl App {
     fn new(tx: Sender<VaultCommand>, env: Env) -> (Self, Task) {
         let (component, task) = SelectQueue::new(tx.clone());
 
+        // TODO: pass in config
+        let config = config::get_config(env);
+
         (
 
             Self {
                 vault:   tx,
                 ui_mode: component.into(),
                 env,
+                config,
             },
             Task::batch([
                 Self::on_startup(),
@@ -200,7 +205,11 @@ impl App {
 
         match action {
             Action::QueueSelected(queue_type) => {
-                let (state, task) = SortQueue::new(queue_type, self.vault.clone());
+
+                // TODO: unwrap
+                let filter = self.config.queues.iter().find(|q| q.name == queue_type.get_config_name()).unwrap();
+
+                let (state, task) = SortQueue::new(queue_type, self.vault.clone(), filter.filter.clone());
 
                 self.ui_mode = state.into();
 
