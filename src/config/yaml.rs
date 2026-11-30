@@ -19,34 +19,36 @@ pub fn parse_config_file(env: Env, text: &str) -> Config {
 
     let vault_name = file_shit::get_folder_name(&config.vault_folder);
 
-    Config {
-        env,
-        folder_excludes: config.folder_excludes,
-        vault_path:      config.vault_folder,
-        vault_name:      vault_name,
+    let debounce_millis = config.command_debounce.unwrap_or(100);
 
-        // TODO: read from file
-        open_timeout:    Duration::from_millis(100),
-
-
-        queues: config.queues.into_iter()
-            .map(|(name, value)| Ok(ConfigQueue {
+    let queues: Result<Vec<_>, String> = config.queues.into_iter()
+        .map(|(name, value)|
+            Ok(ConfigQueue {
                 name,
                 filter: value.filter.try_into()?,
                 key:    value.key,
-            }))
-            .collect::<Result<Vec<_>, String>>()
-            .unwrap()
-        ,
+            })
+        )
+        .collect()
+    ;
+
+    Config {
+        env,
+        folder_excludes:  config.folder_excludes,
+        vault_path:       config.vault_folder,
+        vault_name:       vault_name,
+        command_debounce: Duration::from_millis(debounce_millis),
+        queues:           queues.expect("Unable to parse 'queues' section of config"),
     }
 }
 
 
 #[derive(Debug, Default, Serialize, Deserialize, Clone) ]
 struct YamlConfig {
-    pub folder_excludes: Vec<String>,
-    pub vault_folder:    PathBuf,
-    pub queues:          HashMap<String, YamlQueue>,
+    pub folder_excludes:  Vec<String>,
+    pub vault_folder:     PathBuf,
+    pub queues:           HashMap<String, YamlQueue>,
+    pub command_debounce: Option<u64>, // millis
 }
 
 #[derive(Debug, Default, Serialize, Deserialize, Clone) ]

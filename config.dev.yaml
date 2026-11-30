@@ -1,9 +1,13 @@
+
+# exclude from the Vault scan, any path whose fragments matches any of these
 folder_excludes: []
 
 vault_folder: ~/Notes_dev
 
 vault_name: Notes_dev
 
+# millis
+command_debounce: 100
 
 queues:
   Inbox:

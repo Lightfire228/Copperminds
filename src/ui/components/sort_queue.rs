@@ -45,6 +45,9 @@ impl SortQueue {
     )
         -> (Self, Task<Message>)
     {
+
+        debug!("filter: {filter:?}");
+
         (
             Self {
                 vault:       vault .clone(),
@@ -87,11 +90,11 @@ impl SortQueue {
             .map(|x| x.into())
         ;
 
-        let tags = self
-            .tags
-            .iter()
-            .map(|t| text!("- {:<20} - {:>3}", t.0, t.1).into())
-        ;
+        // let tags = self
+        //     .tags
+        //     .iter()
+        //     .map(|t| text!("- {:<20} - {:>3}", t.0, t.1).into())
+        // ;
 
         container(
             row![
@@ -102,9 +105,9 @@ impl SortQueue {
                         column(options),
                         text!(""),
 
-                        text!("Tags"),
-                        text!("==="),
-                        column(tags),
+                        // text!("Tags"),
+                        // text!("==="),
+                        // column(tags),
 
                         Space::new().height(Fill),
 

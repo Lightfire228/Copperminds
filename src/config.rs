@@ -46,21 +46,21 @@ pub fn get_config_file(env: Env) -> PathBuf {
 
 #[derive(Debug, Clone)]
 pub struct Config {
-    pub env:             Env,
+    pub env:              Env,
 
     /// Exclude any folders with these names from the index scan
-    pub folder_excludes: Vec<String>,
+    pub folder_excludes:  Vec<String>,
 
     /// Path to vault on disk (`~` as an alias for `$HOME`)
-    pub vault_path:      PathBuf,
+    pub vault_path:       PathBuf,
 
     /// derived from `vault_path`
-    pub vault_name:      String,
+    pub vault_name:       String,
 
     /// determines how long to wait before issuing another obsidian cli command
-    pub open_timeout:    Duration,
+    pub command_debounce: Duration,
 
-    pub queues:          Vec<ConfigQueue>,
+    pub queues:           Vec<ConfigQueue>,
 }
 
 #[derive(Debug, Clone)]
@@ -74,12 +74,12 @@ pub struct ConfigQueue {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            env:             Env::Dev,
-            folder_excludes: Default::default(),
-            vault_path:      Default::default(),
-            vault_name:      Default::default(),
-            open_timeout:    Default::default(),
-            queues:          Default::default(),
+            env:              Env::Dev,
+            folder_excludes:  Default::default(),
+            vault_path:       Default::default(),
+            vault_name:       Default::default(),
+            command_debounce: Default::default(),
+            queues:           Default::default(),
         }
     }
 }

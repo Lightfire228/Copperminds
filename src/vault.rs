@@ -7,6 +7,7 @@ mod watch;
 mod generator;
 mod serve;
 
+use regex::Regex;
 pub use serve::serve;
 
 use crate::{config::Config, file_shit, obsidian::{self, open_in_obsidian}, vault::{command::{ModifyFile, ModifyFileKind, OpenInObsidian, Responder, VaultCommand, VaultUpdate}, ecs::{Ecs, EcsFileView, NewFile, components::{self, *}}, fm::{FmProperty::Project, *}}};
@@ -250,21 +251,32 @@ impl Index {
         //     })
         // ;
     }
+}
+
+macro_rules! get_fm_value_or_bail {
+    ($components:expr, $ident:ident, $id:expr) => {{
+        let prop = $components.get_component::<$ident>($id);
+
+        let Ok(prop) = prop else {
+            return;
+        };
+
+        let Some(prop) = &prop.0.value else {
+            return;
+        };
+
+        prop
+    }};
+}
+
+impl Index {
 
     #[allow(dead_code)]
     fn move_project_to_tags(&mut self) {
         debug!("move_project_to_tags");
 
         self.ecs.iter_files_mut(|id, file, components| {
-            let project = components.get_component::<FmProjectComponent>(id);
-
-            let Ok(project) = project else {
-                return;
-            };
-
-            let Some(project) = &project.0.value else {
-                return;
-            };
+            let project = get_fm_value_or_bail!(components, FmProjectComponent, id);
 
             if project.name.is_empty() {
                 return;
@@ -276,6 +288,29 @@ impl Index {
             components.remove_project         (id);
             components.replicate_changes_to_fm(id);
             components.write_to_disk          (id, file);
+        });
+    }
+
+    #[allow(dead_code)]
+    fn tag_all_actionables_containing(&mut self, re: &Regex, tag: &str) {
+        debug!("tag_all_copperminds_files");
+
+        self.ecs.iter_files_mut(|id, file, components| {
+
+            _ = get_fm_value_or_bail!(components, FmActionComponent, id);
+
+            let Ok(text) = components.get_component::<MdTextComponent>(id) else {
+                return;
+            };
+
+            let Some(_) = re.find(&text.text) else {
+                return;
+            };
+
+            components.add_tag                (id, tag.to_owned());
+            components.replicate_changes_to_fm(id);
+            components.write_to_disk          (id, file);
+
         });
     }
 
@@ -389,7 +424,10 @@ impl Index {
     pub fn calc_vault_stats_ecs(&self) -> VaultStats {
 
 
-
+        // TODO: this is slow
+        // probably because this (to_file_view()) isn't how you're supposed to do ecs lol
+        //
+        // could also cache the stats "server side", and only reupdate on file event
         VaultStats {
             info_total:           self.ecs.get_all().filter(|x| x.is_info())                                           .count(),
             info_archived:        self.ecs.get_all().filter(|x| x.is_info() && x.status_eq(FmStatus::Archived ))       .count(),
@@ -485,6 +523,16 @@ mod tests {
         assert_eq!(test("should/also exclude/file.md"), true);
         assert_eq!(test("should/not exclude/file.md"),  false);
         assert_eq!(test("should/not/exclude.md"),       false);
+
+
+
+        let config = Config::with_excludes(vec![
+            "exclude.md".to_string(),
+        ]);
+
+        let test = |name| is_excluded(&PathBuf::from(name), &config);
+
+        assert_eq!(test("should/exclude.md"), true);
 
     }
 }

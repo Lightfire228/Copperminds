@@ -12,7 +12,7 @@ use walkdir::{DirEntry, WalkDir};
 
 pub fn serve(config: &'static Config) -> Sender<VaultCommand> {
 
-    let (mut index, open_rx) = Index::build(config);
+    let (mut index, command_rx) = Index::build(config);
 
     index.on_startup();
 
@@ -20,7 +20,7 @@ pub fn serve(config: &'static Config) -> Sender<VaultCommand> {
 
     let watcher = watch::Watcher::new(config.vault_path.clone()).unwrap();
 
-    tokio::spawn(serve_open  (config.open_timeout, open_rx));
+    tokio::spawn(serve_open  (config.command_debounce, command_rx));
     tokio::spawn(handle_serve(index, rx, watcher));
 
     tx
@@ -28,11 +28,15 @@ pub fn serve(config: &'static Config) -> Sender<VaultCommand> {
 
 impl Index {
 
-    /// Do this before setting up the file watch
     fn on_startup(&mut self) {
+
+        // Do this before setting up the file watch
         self.delete_empty_unnamed_files();
 
         // self.move_project_to_tags();
+
+        // build_regex!(RE = "(?i)copperminds");
+        // self.tag_all_actionables_containing(&RE, "copperminds");
     }
 }
 
