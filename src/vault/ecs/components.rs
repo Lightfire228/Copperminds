@@ -1,6 +1,6 @@
 use yaml_serde::Mapping;
 
-use crate::{config::Config, vault::{ecs::{File, FileId}, fm::*}};
+use crate::{config::Config, vault::{ecs::{File, FileId}, fm::{parsing::Parsed, *}}};
 
 pub trait Component: Send + 'static {
     #[allow(dead_code)]
@@ -14,10 +14,16 @@ pub trait FmComponent {
     fn set_modified(&mut self, modified: bool);
 }
 
+#[derive(Debug)]
+pub enum FmPropState<TParsed, TUnparsed = String> {
+    None,
+    Unparsed(TUnparsed),
+    Parsed  (TParsed),
+}
 
 #[derive(Debug)]
-pub struct FmProp<T> {
-    pub value:    Option<T>,
+pub struct FmProp<T, TUnparsed = String> {
+    pub value:    FmPropState<T, TUnparsed>,
     pub modified: bool,
 }
 
@@ -54,27 +60,27 @@ pub struct IllegalNameComponent;
 impl<T> FmProp<T> {
     pub fn new_modified(value: T) -> Self {
         Self {
-            value:    Some(value),
+            value:    FmPropState::Parsed(value),
             modified: true,
         }
     }
 
     pub fn new_unmodified(value: T) -> Self {
         Self {
-            value:    Some(value),
+            value:    FmPropState::Parsed(value),
             modified: false,
         }
     }
 
     pub fn new_empty(&mut self) -> Self {
         Self {
-            value:    None,
+            value:    FmPropState::None,
             modified: true,
         }
     }
 
     pub fn clear(&mut self) {
-        self.value = None;
+        self.value = FmPropState::None;
         self.modified = true;
     }
 }
@@ -137,7 +143,7 @@ macro_rules! impl_fm_component_prop_str {
                     return;
                 }
 
-                update_prop_str(fm, FmProperty::$kind, self.0.value.as_ref());
+                update_prop_str(fm, FmProperty::$kind, self.0.value.as_ref().ok());
             }
 
             def_set_modified!();
@@ -157,7 +163,7 @@ impl FmComponent for FmProjectComponent {
             return;
         }
 
-        update_prop_proj(fm, FmProperty::Project, self.0.value.as_ref());
+        update_prop_proj(fm, FmProperty::Project, self.0.value.as_ref().ok());
     }
 
     def_set_modified!();
@@ -173,6 +179,7 @@ impl FmComponent for FmTagsComponent {
         let tags = self.0
             .value
             .as_ref()
+            .ok    ()
             .map   (|x| x.tags.as_slice())
         ;
 
@@ -180,4 +187,71 @@ impl FmComponent for FmTagsComponent {
     }
 
     def_set_modified!();
+}
+
+
+
+impl<TParsed, TUnparsed> FmPropState<TParsed, TUnparsed> {
+    pub fn as_ref(&self) -> FmPropState<&TParsed, &TUnparsed> {
+        match &self {
+            FmPropState::None        => FmPropState::None,
+            FmPropState::Unparsed(x) => FmPropState::Unparsed(x),
+            FmPropState::Parsed  (x) => FmPropState::Parsed  (x)
+        }
+    }
+
+    pub fn as_mut(&mut self) -> FmPropState<&mut TParsed, &mut TUnparsed> {
+        match self {
+            FmPropState::None        => FmPropState::None,
+            FmPropState::Unparsed(x) => FmPropState::Unparsed(x),
+            FmPropState::Parsed  (x) => FmPropState::Parsed  (x)
+        }
+    }
+
+    pub fn ok(self) -> Option<TParsed> {
+        match self {
+            FmPropState::Parsed(x) => Some(x),
+            _                      => None
+        }
+    }
+
+    pub fn get_or_insert_with<F: Fn() -> TParsed>(&mut self, f: F) -> &mut TParsed {
+        match self {
+            FmPropState::None        |
+            FmPropState::Unparsed(_) => {
+                *self = FmPropState::Parsed(f());
+            },
+            FmPropState::Parsed(_) => {},
+        }
+
+        match self {
+            FmPropState::Parsed(x) => x,
+            _ => unreachable!()
+        }
+    }
+
+    pub fn is_some_and<F: Fn(&TParsed) -> bool>(&self, f: F) -> bool {
+        match self {
+            FmPropState::None        |
+            FmPropState::Unparsed(_) => false,
+            FmPropState::Parsed  (x) => f(x),
+        }
+    }
+}
+
+
+impl<TParsed, TUnparsed> FmPropState<TParsed, TUnparsed>
+where
+    TParsed: Default
+{
+    pub fn get_or_insert_default(&mut self) -> &mut TParsed {
+        self.get_or_insert_with(|| Default::default())
+    }
+}
+
+
+impl<T, U> Default for FmPropState<T, U> {
+    fn default() -> Self {
+        Self::None
+    }
 }

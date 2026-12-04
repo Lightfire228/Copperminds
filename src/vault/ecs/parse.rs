@@ -22,7 +22,6 @@ pub struct NewFile {
 
 impl Ecs {
 
-    // TODO: make this a plug and play pipeline
     pub fn new_file(&mut self, file: NewFile) {
 
         let is_empty   = is_text_empty   (&file.raw_text);

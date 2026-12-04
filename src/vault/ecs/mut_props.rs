@@ -138,7 +138,7 @@ impl Components {
 
         let prop = &mut prop.0;
 
-        let Some(tags) = &mut prop.value else {
+        let Some(tags) = &mut prop.value.as_mut().ok() else {
             return;
         };
 
@@ -159,7 +159,7 @@ impl Components {
 
 
         if tags.is_empty() {
-            prop.value = None;
+            prop.value = Default::default();
         }
     }
 
@@ -230,6 +230,7 @@ mod tests {
             .0
             .value
             .as_ref()
+            .ok    ()
             .expect("missing fm yaml value")
     }
 

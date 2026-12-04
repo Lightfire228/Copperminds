@@ -160,7 +160,7 @@ impl Components {
 
         macro_rules! get_fm_prop {
             ($ty:ty) => {
-                self.get_component::<$ty>(id).ok().and_then(|p| p.0.value.as_ref())
+                self.get_component::<$ty>(id).ok().and_then(|p| p.0.value.as_ref().ok())
             };
         }
 

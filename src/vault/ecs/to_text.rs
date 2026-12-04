@@ -54,7 +54,7 @@ impl<'a> EcsFileView<'a> {
             return md;
         };
 
-        let Some(fm) = &fm.value else {
+        let Some(fm) = &fm.value.as_ref().ok() else {
             return md;
         };
 

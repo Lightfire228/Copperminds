@@ -5,7 +5,7 @@ use std::{collections::HashMap, convert::Infallible, fmt::Display, sync::LazyLoc
 use enum_iterator::{Sequence, all};
 use yaml_serde::{Mapping, Value, to_value};
 
-use crate::vault::ecs::components::FmProp;
+use crate::vault::ecs::components::{FmProp, FmPropState};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FmProperty {
@@ -25,7 +25,6 @@ pub enum FmType {
 pub enum FmAction {
     Todo,
     Backlog,
-    Entertainment,
     MaybeSomeday,
     WaitingFor,
 }
@@ -114,7 +113,6 @@ impl_get_key!(FmAction,
     WaitingFor    => "waiting_for",
     Todo          => "todo",
     Backlog       => "backlog",
-    Entertainment => "entertainment",
     MaybeSomeday  => "maybe_someday",
 );
 
@@ -141,7 +139,6 @@ impl Display for FmAction {
         match self {
             FmAction::Todo          => write!(f, "Todo"),
             FmAction::Backlog       => write!(f, "Backlog"),
-            FmAction::Entertainment => write!(f, "Entertainment"),
             FmAction::MaybeSomeday  => write!(f, "Maybe Someday"),
             FmAction::WaitingFor    => write!(f, "Waiting For"),
         }
@@ -253,7 +250,7 @@ impl FmAction {
         Some(match value {
             "t" => FmAction::Todo,
             "b" => FmAction::Backlog,
-            "e" => FmAction::Entertainment,
+            // "e" => FmAction::Entertainment,
             "m" => FmAction::MaybeSomeday,
             "w" => FmAction::WaitingFor,
             _ => None?

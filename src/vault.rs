@@ -261,7 +261,9 @@ macro_rules! get_fm_value_or_bail {
             return;
         };
 
-        let Some(prop) = &prop.0.value else {
+        let value = &prop.0.value;
+
+        let Some(prop) = value.as_ref().ok() else {
             return;
         };
 

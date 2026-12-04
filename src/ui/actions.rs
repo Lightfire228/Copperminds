@@ -33,7 +33,6 @@ impl UiAction {
             Ua::SetTypeInfo                   => "type      - info",
             Ua::SetAction (Fa::Todo)          => "action    - todo",
             Ua::SetAction (Fa::Backlog)       => "action    - backlog",
-            Ua::SetAction (Fa::Entertainment) => "action    - entertainment",
             Ua::SetAction (Fa::MaybeSomeday)  => "action    - maybe someday",
             Ua::SetAction (Fa::WaitingFor)    => "action    - waiting for",
             Ua::SetStatus (Fs::Completed)     => "status    - complete",
@@ -43,7 +42,6 @@ impl UiAction {
             Ua::DeleteFile                    => "command   - delete file",
             Ua::FilterBy (Fa::Todo)           => "filter by - todo",
             Ua::FilterBy (Fa::Backlog)        => "filter by - backlog",
-            Ua::FilterBy (Fa::Entertainment)  => "filter by - entertainment",
             Ua::FilterBy (Fa::MaybeSomeday)   => "filter by - maybe someday",
             Ua::FilterBy (Fa::WaitingFor)     => "filter by - waiting for",
         }
