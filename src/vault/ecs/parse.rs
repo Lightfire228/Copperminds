@@ -51,11 +51,12 @@ impl Ecs {
 
             self.add_component(file.id, FmYamlComponent(FmProp::new_unmodified(fm)));
 
-            parsed.type_  .map(|type_|   self.add_component(file.id, FmTypeComponent   (FmProp::new_unmodified(type_))));
-            parsed.action .map(|action|  self.add_component(file.id, FmActionComponent (FmProp::new_unmodified(action))));
-            parsed.status .map(|status|  self.add_component(file.id, FmStatusComponent (FmProp::new_unmodified(status))));
-            parsed.project.map(|project| self.add_component(file.id, FmProjectComponent(FmProp::new_unmodified(project))));
-            parsed.tags   .map(|tags|    self.add_component(file.id, FmTagsComponent   (FmProp::new_unmodified(tags))));
+            self.add_component(file.id, FmTypeComponent   (FmProp { value: parsed.type_,   modified: false }));
+            self.add_component(file.id, FmActionComponent (FmProp { value: parsed.action,  modified: false }));
+            self.add_component(file.id, FmStatusComponent (FmProp { value: parsed.status,  modified: false }));
+            self.add_component(file.id, FmProjectComponent(FmProp { value: parsed.project, modified: false }));
+            self.add_component(file.id, FmTagsComponent   (FmProp { value: parsed.tags,    modified: false }));
+
 
         }
 
@@ -69,9 +70,7 @@ impl Ecs {
 
         self.add_component(file.id, MdTextComponent { text: md });
     }
-
 }
-
 
 
 

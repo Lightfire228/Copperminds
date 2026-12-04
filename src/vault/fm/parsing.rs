@@ -1,15 +1,15 @@
 
 use yaml_serde::{Mapping, Value, from_value, to_value};
 
-use crate::{prelude::*, vault::fm::{FmAction, FmProject, FmProperty, FmStatus, FmTags, FmType, GetKey}};
+use crate::{prelude::*, vault::{ecs::components::FmPropState, fm::{FmAction, FmProject, FmProperty, FmStatus, FmTags, FmType, GetKey}}};
 
 
 pub struct FrontmatterYaml {
-    pub type_:   Option<FmType>,
-    pub action:  Option<FmAction>,
-    pub status:  Option<FmStatus>,
-    pub project: Option<FmProject>,
-    pub tags:    Option<FmTags>,
+    pub type_:   FmPropState<FmType>,
+    pub action:  FmPropState<FmAction>,
+    pub status:  FmPropState<FmStatus>,
+    pub project: FmPropState<FmProject>,
+    pub tags:    FmPropState<FmTags>,
 }
 
 
@@ -76,19 +76,21 @@ impl From<&Mapping> for FrontmatterYaml {
 }
 
 
-fn parse_prop<T>(fm: &Mapping, kind: FmProperty) -> Option<T>
+fn parse_prop<T>(fm: &Mapping, kind: FmProperty) -> FmPropState<T>
 where
     T: GetKey + for<'a> TryFrom<&'a str>
 {
 
-    let x = fm_get_property_str(fm, kind).ok()?;
+    let Some(x) = fm_get_property_str(fm, kind).ok() else {
+        return FmPropState::None;
+    };
 
     let Ok(x) = T::try_from(x.as_str()) else {
         warn!("unknown {} prop: {x}", kind.get_key());
-        None?
+        return FmPropState::Unparsed(x);
     };
 
-    Some(x)
+    FmPropState::Parsed(x)
 }
 
 fn _parse_bool(fm: &Mapping, prop: FmProperty) -> Option<bool> {
@@ -102,7 +104,7 @@ fn _parse_bool(fm: &Mapping, prop: FmProperty) -> Option<bool> {
         Value::Bool(x) => x,
 
         _ => {
-            warn!("unknown {prop_name} prop: {x:?}");
+            warn!("unknown bool prop '{prop_name}: {x:?}'");
             None?
         }
     };
@@ -110,52 +112,69 @@ fn _parse_bool(fm: &Mapping, prop: FmProperty) -> Option<bool> {
     Some(*x)
 }
 
-fn parse_project(fm: &Mapping, prop: FmProperty) -> Option<FmProject> {
+fn parse_project(fm: &Mapping, prop: FmProperty) -> FmPropState<FmProject> {
 
     let prop_name = prop.get_key();
 
-    let x = fm.get(&prop_name)?;
+    let Some(x) = fm.get(&prop_name) else {
+        return FmPropState::None;
+    };
 
-    Some(match x {
-        Value::Null       => None?,
+    FmPropState::Parsed(match x {
+        Value::Null       => return FmPropState::None,
         Value::String (s) => FmProject { name: s.clone(), is_workspace: false },
-        Value::Mapping(_) => from_value(x.clone())
-            .inspect_err(|_| {
-                warn!("unknown {prop_name} prop: {x:?}");
-            })
-            .ok()?
-        ,
+        Value::Mapping(_) => {
+
+            let Some(value) = from_value(x.clone())
+                .inspect_err(|_| {
+                    warn!("unknown project prop '{prop_name}: {x:?}'");
+                })
+                .ok()
+            else {
+                return FmPropState::None;
+            };
+
+            value
+        }
 
         _ => {
             warn!("unknown {prop_name} prop: {x:?}");
-            None?
+            return FmPropState::None;
         }
     })
 }
 
-fn parse_tags(fm: &Mapping, prop: FmProperty) -> Option<FmTags> {
+fn parse_tags(fm: &Mapping, prop: FmProperty) -> FmPropState<FmTags> {
 
     let prop_name = prop.get_key();
 
-    let x = fm.get(&prop_name)?;
+    let Some(x) = fm.get(&prop_name) else {
+        return FmPropState::None;
+    };
 
-    Some(match x {
-        Value::Null       => None?,
+    FmPropState::Parsed(match x {
+        Value::Null       => return FmPropState::None,
         Value::String (s) => FmTags { tags: vec![s.clone()] },
-        Value::Mapping(_) => from_value(x.clone())
-            .inspect_err(|_| {
-                // TODO: should these panic instead?
-                // they might get overwritten by accident otherwise
-                warn!("unknown {prop_name} prop: {x:?}");
-            })
-            .ok()?
-        ,
+        Value::Mapping(_) => {
+            let Some(value) = from_value(x.clone())
+                .inspect_err(|_| {
+                    // TODO: should these panic instead?
+                    // they might get overwritten by accident otherwise
+                    warn!("unknown list prop '{prop_name}: {x:?}'");
+                })
+                .ok()
+            else {
+                return FmPropState::None;
+            };
+
+            value
+        }
         Value::Sequence(x) => {
             let tags = x.iter().map(yaml_val_to_str).collect();
 
             let Ok(tags) = tags else {
                 warn!("unable to convert {prop_name} prop: {x:?}");
-                None?
+                return FmPropState::None;
             };
 
 
@@ -164,7 +183,7 @@ fn parse_tags(fm: &Mapping, prop: FmProperty) -> Option<FmTags> {
 
         _ => {
             warn!("unknown {prop_name} prop: {x:?}");
-            None?
+            return FmPropState::None;
         }
     })
 }
@@ -396,7 +415,7 @@ use crate::test_utils::{id, load_file};
 
         let fm_parsed: FrontmatterYaml = (&fm_yaml).into();
 
-        assert_eq!(fm_parsed.tags, Some(FmTags { tags: vec![
+        assert_eq!(fm_parsed.tags, FmPropState::Parsed(FmTags { tags: vec![
             "tag_1".into(),
             "tag_2".into(),
         ]}));

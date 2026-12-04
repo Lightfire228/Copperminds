@@ -295,7 +295,7 @@ impl Index {
 
     #[allow(dead_code)]
     fn tag_all_actionables_containing(&mut self, re: &Regex, tag: &str) {
-        debug!("tag_all_copperminds_files");
+        debug!("tag_all_actionables_containing: {}", re.as_str());
 
         self.ecs.iter_files_mut(|id, file, components| {
 
@@ -313,6 +313,33 @@ impl Index {
             components.replicate_changes_to_fm(id);
             components.write_to_disk          (id, file);
 
+        });
+    }
+
+    #[allow(dead_code)]
+    fn convert_action_into_tag(&mut self, tag: &str, new_action: FmAction) {
+        debug!("convert_action_into_tag: {tag}");
+
+        self.ecs.iter_files_mut(|id, file, components| {
+
+            let Ok(prop) = components.get_component::<FmActionComponent>(id) else {
+                return;
+            };
+
+            let action = match &prop.0.value {
+                FmPropState::Unparsed(x) => x,
+                FmPropState::Parsed  (x) => &x.get_key(),
+                FmPropState::None        => return,
+            };
+
+            if action != tag {
+                return;
+            }
+
+            components.add_tag                (id, tag.to_owned());
+            components.set_action             (id, new_action);
+            components.replicate_changes_to_fm(id);
+            components.write_to_disk          (id, file);
         });
     }
 
@@ -445,13 +472,12 @@ impl Index {
 
             open_todo:            self.ecs.get_all().filter(|x| x.is_open() && x.action_eq(FmAction::Todo))            .count(),
             open_backlog:         self.ecs.get_all().filter(|x| x.is_open() && x.action_eq(FmAction::Backlog))         .count(),
-            open_entertainment:   self.ecs.get_all().filter(|x| x.is_open() && x.action_eq(FmAction::Entertainment))   .count(),
+            open_entertainment:   0,
+            // open_entertainment:   self.ecs.get_all().filter(|x| x.is_open() && x.action_eq(FmAction::Entertainment))   .count(),
             open_maybe_someday:   self.ecs.get_all().filter(|x| x.is_open() && x.action_eq(FmAction::MaybeSomeday))    .count(),
             open_waiting_for:     self.ecs.get_all().filter(|x| x.is_open() && x.action_eq(FmAction::WaitingFor))      .count(),
 
-            // project_files:        self.ecs.get_component_counts::<ProjectComponent>(),
             project_files:        0,
-            // unqiue_projects:      self.ecs.iter_components::<ProjectComponent>().map(|x| )
 
             illegal_names:        self.ecs.get_component_counts::<IllegalNameComponent>()
 

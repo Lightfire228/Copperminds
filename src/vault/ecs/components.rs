@@ -14,7 +14,7 @@ pub trait FmComponent {
     fn set_modified(&mut self, modified: bool);
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub enum FmPropState<TParsed, TUnparsed = String> {
     None,
     Unparsed(TUnparsed),
@@ -235,6 +235,14 @@ impl<TParsed, TUnparsed> FmPropState<TParsed, TUnparsed> {
             FmPropState::None        |
             FmPropState::Unparsed(_) => false,
             FmPropState::Parsed  (x) => f(x),
+        }
+    }
+
+    pub fn map<T, F: FnOnce(TParsed) -> T>(self, f: F) -> FmPropState<T, TUnparsed> {
+        match self {
+            FmPropState::None        => FmPropState::None,
+            FmPropState::Unparsed(x) => FmPropState::Unparsed(x),
+            FmPropState::Parsed  (x) => FmPropState::Parsed  (f(x)),
         }
     }
 }

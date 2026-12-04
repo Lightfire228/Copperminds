@@ -37,6 +37,8 @@ impl Index {
 
         // build_regex!(RE = "(?i)copperminds");
         // self.tag_all_actionables_containing(&RE, "copperminds");
+
+        self.convert_action_into_tag("entertainment", FmAction::Backlog);
     }
 }
 
