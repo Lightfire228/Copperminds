@@ -67,16 +67,6 @@ impl FmStatus {
     }
 }
 
-// impl From<Mapping> for FrontmatterYaml {
-//     fn from(value: Mapping) -> Self {
-//         Self {
-//             type_:   FmType::try_from(value),
-//             action:  todo!(),
-//             status:  todo!(),
-//             project: todo!(),
-//         }
-//     }
-// }
 
 pub trait GetKey {
     fn get_key(&self) -> String;

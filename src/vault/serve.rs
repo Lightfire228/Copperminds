@@ -33,12 +33,19 @@ impl Index {
         // Do this before setting up the file watch
         self.delete_empty_unnamed_files();
 
+
+
+        self.on_startup_dev_stuff();
+    }
+
+    fn on_startup_dev_stuff(&mut self) {
         // self.move_project_to_tags();
 
         // build_regex!(RE = "(?i)copperminds");
         // self.tag_all_actionables_containing(&RE, "copperminds");
 
         self.convert_action_into_tag("entertainment", FmAction::Backlog);
+
     }
 }
 

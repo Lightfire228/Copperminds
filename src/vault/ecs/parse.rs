@@ -39,12 +39,6 @@ impl Ecs {
         });
 
 
-        // TODO: get rid of the type property
-        // it can be inferred from the other top level properties
-        // - info
-        //   - TODO: move the info from 'type' to a dedicated prop
-        // - action
-
         if let Some(fm) = fm {
 
             let parsed: FrontmatterYaml = (&fm).into();
@@ -56,8 +50,6 @@ impl Ecs {
             self.add_component(file.id, FmStatusComponent (FmProp { value: parsed.status,  modified: false }));
             self.add_component(file.id, FmProjectComponent(FmProp { value: parsed.project, modified: false }));
             self.add_component(file.id, FmTagsComponent   (FmProp { value: parsed.tags,    modified: false }));
-
-
         }
 
         if is_empty {
