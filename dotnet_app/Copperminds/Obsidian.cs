@@ -1,5 +1,6 @@
 
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Serilog;
 
 namespace Copperminds;
@@ -32,8 +33,45 @@ public static class Obsidian {
             if (err.Contains("Error")) {
                 throw new Exception(err);
             }
+
+            #if Windows 
+                SetForegroundWindow(handle);
+            #endif
+
+
         });
     }
+
+    #if Windows
+        private static readonly IntPtr handle = GetWindow();
+
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(Intptr hWind);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern IntPtr FindWindowA(string? lpClassName, string lpWindowName);
+
+        // this is unbelivably stupid
+        // https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/obtain-console-window-handle
+        static IntPtr GetWindow() {
+            var oldTitle = Console.Title;
+
+            var title = new Guid().ToString();
+
+            Console.Title = title;
+            Thread.Sleep(40);
+
+            var ptr = FindWindowA(null, title);
+            Console.Title = oldTitle;
+
+            if (ptr == 0) {
+                throw new Exception("Unable to get window handle");
+            }
+
+            return ptr;
+        }
+
+    #endif
 }
 
 public class Debounce {
