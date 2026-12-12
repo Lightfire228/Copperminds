@@ -46,7 +46,7 @@ public static class Obsidian {
         private static readonly IntPtr handle = GetWindow();
 
         [DllImport("user32.dll")]
-        private static extern bool SetForegroundWindow(Intptr hWind);
+        private static extern bool SetForegroundWindow(IntPtr hWind);
 
         [DllImport("user32.dll", SetLastError = true)]
         private static extern IntPtr FindWindowA(string? lpClassName, string lpWindowName);
@@ -54,6 +54,8 @@ public static class Obsidian {
         // this is unbelivably stupid
         // https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/obtain-console-window-handle
         static IntPtr GetWindow() {
+            Debug.Assert(OperatingSystem.IsWindows());
+
             var oldTitle = Console.Title;
 
             var title = new Guid().ToString();
