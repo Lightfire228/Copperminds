@@ -21,6 +21,9 @@ pub fn open_in_obsidian<'a>(config: &'static Config, file_name: &str) {
         //     .output()
         //     .unwrap()
         //;
+
+        // TODO: obsidian doesn't return an error code
+        // it prints errors to stdout
         Command::new("obsidian")
             .arg("open")
             .arg(format!("file={}", &file_name))

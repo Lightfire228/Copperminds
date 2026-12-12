@@ -13,37 +13,29 @@ public partial class Vault {
 
     public List<VaultFile> Files { get; set; } = [];
 
-    public static Vault BuildVault(string vaultPath) {
-        List<VaultFile> files = [];
+    public Vault(string vaultPath) {
 
-        foreach (var f in IterVault(vaultPath)) {
-            var file = ExtractFm(f);
+        Files = [..IterVault(vaultPath)
+            .Select(f => {
+                var file = ExtractFm(f);
 
-            files.Add(file.Fm != null? new() {
-                Path     = f.FullName,
-                Yaml     = file.Fm,
-                MdText   = file.Md,
-                FmType   = FmProp<FmType>      .GetProp<FmType>  (file.Fm, FmProperty.Type),
-                FmAction = FmProp<FmAction>    .GetProp<FmAction>(file.Fm, FmProperty.Action),
-                FmTags   = FmProp<List<string>>.GetPropList      (file.Fm, FmProperty.Tags),
-                FmStatus = FmProp<FmStatus>    .GetProp<FmStatus>(file.Fm, FmProperty.Status),
-            }
-            : new() {
-                Path     = f.FullName,
-                Yaml     = file.Fm,
-                MdText   = file.Md,
-                FmType   = FmProp<FmType>      .None(),
-                FmAction = FmProp<FmAction>    .None(),
-                FmTags   = FmProp<List<string>>.None(),
-                FmStatus = FmProp<FmStatus>    .None(),
-
-            });
-        }
-
-        return new() {
-            Files = files,
-        };
+                return file.Fm != null? new VaultFile() {
+                    Path     = f.FullName,
+                    Yaml     = file.Fm,
+                    MdText   = file.Md,
+                    FmType   = FmProp<FmType>      .GetProp<FmType>  (file.Fm, FmProperty.Type),
+                    FmAction = FmProp<FmAction>    .GetProp<FmAction>(file.Fm, FmProperty.Action),
+                    FmTags   = FmProp<List<string>>.GetPropList      (file.Fm, FmProperty.Tags),
+                    FmStatus = FmProp<FmStatus>    .GetProp<FmStatus>(file.Fm, FmProperty.Status),
+                }
+                : VaultFile.NoFm(f.FullName, file.Md);
+            })
+        ];
     }
+
+    // public void 
+
+    #region static utils
 
     static string[] GetParts(string path) => path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
 
@@ -92,6 +84,8 @@ public partial class Vault {
         Fm = null,
         Md = text,
     };
+
+    #endregion
 }
 
 public class FileText {
@@ -115,6 +109,16 @@ public partial class VaultFile {
     public required FmProp<List<string>> FmTags   { get; set; }
     public required FmProp<FmStatus>     FmStatus { get; set; }
 
+    public static VaultFile NoFm(string path, string md) => new() {
+        Path     = path,
+        Yaml     = null,
+        MdText   = md,
+        FmType   = FmProp<FmType>      .None(),
+        FmAction = FmProp<FmAction>    .None(),
+        FmTags   = FmProp<List<string>>.None(),
+        FmStatus = FmProp<FmStatus>    .None(),
+    };
+
     public string FileName { get => System.IO.Path.GetFileName(Path); }
 
 
@@ -135,5 +139,6 @@ public partial class VaultFile {
     public bool IsUnnamed          () => UnnamedRegex().IsMatch(FileName);
     public bool IsArchived         () => FmStatus.Eq(Vi.FmStatus.Archived)  || FmStatus.Eq(Vi.FmStatus.Archive);
     public bool IsComplete         () => FmStatus.Eq(Vi.FmStatus.Completed) || FmStatus.Eq(Vi.FmStatus.Complete);
+
 
 }

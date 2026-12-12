@@ -3,17 +3,26 @@ using System.Data;
 using System.Runtime.InteropServices;
 using Copperminds;
 using Copperminds.VaultIndex;
+using Microsoft.Extensions.Logging;
+using Serilog;
 using Terminal.Gui.App;
 using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
+
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.File("log.log")
+    .MinimumLevel.Debug() // todo: config
+    .CreateLogger()
+;
 
 var envHome = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)? "HOMEPATH" : "HOME";
 var home    = Environment.GetEnvironmentVariable(envHome);
 
 var vaultPath = Path.Join(home, Obsidian.VAULT_NAME);
 
-var vault = Vault.BuildVault(vaultPath);
+Vault vault = new (vaultPath);
+
 
 using IApplication app = Application.Create();
 
@@ -27,7 +36,10 @@ dataTable.Columns.AddRange([
     new DataColumn("File name", typeof(string)),
 ]);
 
-vault.Files.Select((x, i) => dataTable.Rows.Add(i, x.FileName));
+int i = 0;
+foreach (var f in vault.Files) {
+    dataTable.Rows.Add(i++, f.FileName);
+}
 
 
 TableView tableView = new() {
@@ -53,7 +65,7 @@ tableView.Accepted += (_, _) => {
 };
 
 
-// TODO: not sure if i can keep focus
+// TODO: not sure if i can keep focus on windows
 // if not, might just wanna only send the open command on enter
 tableView.KeyBindings.Remove(Key.CursorUp);
 tableView.KeyBindings.Remove(Key.CursorDown);
@@ -71,8 +83,10 @@ static class AppExtension {
             func();
         }
         catch (Exception e) {
+            Log.Error(e, "Uncaught error");
             MessageBox.ErrorQuery(app, e.Message, "Ok");
         }
     }
-    
 }
+
+
