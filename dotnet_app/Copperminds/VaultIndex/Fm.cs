@@ -1,0 +1,140 @@
+using Microsoft.VisualBasic;
+using RustyOptions;
+using YamlDotNet.RepresentationModel;
+
+namespace Copperminds.VaultIndex;
+
+public enum FmProperty {
+    Type,
+    Action,
+    Status,
+    Tags,
+}
+
+public enum FmType {
+    Info,
+    Action,
+}
+
+public enum FmAction {
+    Todo,
+    Backlog,
+    MaybeSomeday,
+    WaitingFor,
+}
+
+public enum FmStatus {
+    Archived,
+    Archive,
+    Complete,
+    Completed,
+}
+
+
+public static class FmExtensions {
+    
+    public static string? GetKey(this FmProperty prop) => prop switch {
+        FmProperty.Type   => "type",
+        FmProperty.Action => "action",
+        FmProperty.Status => "status",
+        FmProperty.Tags   => "tags",
+        _                 => null,
+    };
+
+    public static string? GetKey(this FmType prop) => prop switch {
+        FmType.Info   => "info",
+        FmType.Action => "action",
+        _             => null,
+    };
+
+    public static string? GetKey(this FmAction prop) => prop switch {
+        FmAction.Todo         => "todo",
+        FmAction.Backlog      => "backlog",
+        FmAction.MaybeSomeday => "maybe_someday",
+        FmAction.WaitingFor   => "waiting_for",
+        _                     => null,
+    };
+
+    public static string? GetKey(this FmStatus prop) => prop switch {
+        FmStatus.Archived  => "archived",
+        FmStatus.Archive   => "archive",
+        FmStatus.Complete  => "complete",
+        FmStatus.Completed => "completed",
+        _                  => null,
+    };
+
+    public static Option<T> ParseProp<T>(string? value) where T: struct, Enum {
+        if (value == null) {
+            return default;
+        }
+
+        static string getKey(T t) {
+            try {
+                dynamic value = t;
+                return (string) FmExtensions.GetKey(value);
+            }
+            // TODO: filter catch to "method not found exception"
+            catch {
+                throw new Exception($"Type '{typeof(T).Name}' does not have an 'FmExtensions.GetKey(this) -> string?' function");
+            }
+        }
+
+        Dictionary<string, T> values = Enum.GetValues<T>()
+            .ToList      ()
+            .Select      (x => (getKey(x), x))
+            .ToDictionary()
+        ;
+
+        if (!values.TryGetValue(value, out var result)) {
+            return default;
+        }
+
+        return new(result);
+    }
+}
+
+public class UnknownFmProp: Exception {
+    
+    public UnknownFmProp(object value)
+        : this(value, null)
+    {}
+    public UnknownFmProp(object value, Exception? inner)
+        : base($"Unknown Frontmatter Property of type '{value.GetType().Name}': value '{value}'", inner)
+    {}
+}
+
+public class FmProp<T>
+where
+    T: notnull
+{
+    public Option<T> Value    { get; set; } = default;
+    public bool      Modified { get; set; }
+
+    public static FmProp<List<string>> GetPropList(YamlMappingNode fm, FmProperty prop) {
+        
+        var value = YamlUtils.GetYamlStringList(fm, prop);
+
+        return new () {
+            Value    = value != null? new(value) : default,
+            Modified = false,
+        };
+    }
+
+    public static FmProp<X> GetProp<X>(YamlMappingNode fm, FmProperty prop)
+    where
+        X: struct, Enum 
+    =>
+        new () {
+            Value    = FmExtensions.ParseProp<X>(YamlUtils.GetYamlStringValue(fm, prop)),
+            Modified = false,
+        }
+    ;
+
+    public static FmProp<T> None(bool modified = false) => new() {
+        Value    = default,
+        Modified = modified,
+    };
+
+    public bool Eq(T value) => Value == new Option<T>(value);
+}
+

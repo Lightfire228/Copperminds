@@ -1,0 +1,17 @@
+curly_bracket_next_line = false
+spaces_around_operators = hybrid
+
+[*.cs]
+
+csharp_space_around_binary_operators       = false
+csharp_space_around_declaration_statements = false
+csharp_space_before_dot                    = false
+csharp_space_after_dot                     = false
+
+csharp_new_line_before_catch                          = true
+csharp_new_line_before_else                           = true
+csharp_new_line_before_finally                        = true
+csharp_new_line_before_members_in_anonymous_types     = true
+csharp_new_line_before_members_in_object_initializers = true
+csharp_new_line_before_open_brace                     = none
+csharp_new_line_between_query_expression_clauses      = true
