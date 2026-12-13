@@ -51,7 +51,7 @@ public static class Obsidian {
         [DllImport("user32.dll", SetLastError = true)]
         private static extern IntPtr FindWindowA(string? lpClassName, string lpWindowName);
 
-        // this is unbelivably stupid
+        // this is unbelievably stupid
         // https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/obtain-console-window-handle
         static IntPtr GetWindow() {
             Debug.Assert(OperatingSystem.IsWindows());
