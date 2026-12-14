@@ -11,11 +11,19 @@ public partial class Vault {
     [GeneratedRegex(@"^---\n(.*?)\n---\n(.*)", RegexOptions.Singleline)]
     private static partial Regex FmRegex();
 
-    public List<VaultFile> Files { get; set; } = [];
+    public List<VaultFile> Files { get; private set; } = [];
+
+    public string          VaultPath { get; private set; }
 
     public Vault(string vaultPath) {
 
-        Files = [..IterVault(vaultPath)
+        VaultPath = vaultPath;
+
+        Files = BuildIndex(vaultPath);
+    }
+
+    static List<VaultFile> BuildIndex(string vaultPath) => [..
+        IterVault(vaultPath)
             .Select(f => {
                 var file = ExtractFm(f);
 
@@ -30,7 +38,10 @@ public partial class Vault {
                 }
                 : VaultFile.NoFm(f.FullName, file.Md);
             })
-        ];
+    ];
+
+    public void Rebuild() {
+        Files = BuildIndex(VaultPath);
     }
 
 

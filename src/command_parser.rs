@@ -368,6 +368,7 @@ impl CommandGroup {
 
     fn parse_add_tag(self) -> Result<CommandExpr, ParseError> {
 
+        // TODO: make this accept a list
         let Some(value) = self.value else {
             return parse_err!(self.target, MissingValue);
         };

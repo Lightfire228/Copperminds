@@ -18,26 +18,41 @@ namespace Copperminds;
 
 public class Program {
 
-    const Command PROMPT_COMMAND = (Command) 1000;
-
     public static void Main(string[] args) {
         
         InitLogger();
+        Vault vault = BuildVault();
 
-        Vault vault       = BuildVault();
-        var (app, window) = BuildUi   (vault);
+        using var watcher = InitFileWatch(vault.VaultPath);
+
+        var ui = BuildUi(vault, watcher);
+        
+        using var app    = ui.Item1;
+        using var window = ui.Item2;
 
         try {
-            using(app)
-            using(window) {
-                app.Run(window);
-            }
+            app.Run(window);
         }
         catch(Exception e) {
             Log.Error(e, "Uncaught error");
         }
 
     }
+
+    static FileSystemWatcher InitFileWatch(string path) =>
+        new FileSystemWatcher(path) {
+            Filter                = "*.md",
+            IncludeSubdirectories = true,
+            EnableRaisingEvents   = true,
+            NotifyFilter          = 
+                  NotifyFilters.FileName
+                | NotifyFilters.CreationTime
+                | NotifyFilters.Attributes
+                | NotifyFilters.Size
+                | NotifyFilters.LastWrite
+        } 
+            ?? throw new Exception("could not create file watcher")
+    ;
 
     static void InitLogger() {
         Log.Logger = new LoggerConfiguration()
@@ -56,13 +71,13 @@ public class Program {
         return new (vaultPath);
     }
 
-    static (IApplication, Window) BuildUi(Vault vault) {
+    static (IApplication, Window) BuildUi(Vault vault, FileSystemWatcher watcher) {
         IApplication app = Application.Create();
 
         app.Init();
 
         Window window = new() { Title = "Copperminds dotnet" };
-        var fileTable = BuildFileTable(vault, app, window);
+        var fileTable = BuildFileTable(vault, app, window, watcher);
 
         window.Add(fileTable);
 
@@ -70,7 +85,7 @@ public class Program {
 
     }
 
-    static TableView BuildFileTable(Vault vault, IApplication app, Window window) {
+    static TableView BuildFileTable(Vault vault, IApplication app, Window window, FileSystemWatcher watcher) {
         
         var colonKey = new Key(KeyCode.ShiftMask | (KeyCode) ':');
 
@@ -79,11 +94,6 @@ public class Program {
             new DataColumn("Row",       typeof(int)),
             new DataColumn("File name", typeof(string)),
         ]);
-
-        int i = 0;
-        foreach (var f in vault.Files) {
-            dataTable.Rows.Add(i++, f.FileName);
-        }
 
 
         TableView tableView = new() {
@@ -94,6 +104,30 @@ public class Program {
             Table         = new DataTableSource(dataTable),
             FullRowSelect = true,
         };
+
+        void loadTable() {
+
+            vault .Rebuild();
+            dataTable.Clear();
+
+            int i = 0;
+            foreach (var f in vault.Files) {
+                dataTable.Rows.Add(i++, f.FileName);
+            }
+
+            Log.Debug("reload indedx");
+
+            dataTable.AcceptChanges();
+            tableView.SetNeedsDraw();
+        }
+
+        loadTable();
+
+        watcher.Changed += (_, _) => { loadTable(); };
+        watcher.Deleted += (_, _) => { loadTable(); };
+        watcher.Created += (_, _) => { loadTable(); };
+        watcher.Renamed += (_, _) => { loadTable(); };
+
 
         tableView.Activated += (_, args) => {
 
@@ -158,7 +192,6 @@ public class Program {
         return tableView;
     }
 
-    // TODO:
     static List<VaultCommand> ParseCommand(string input) {
 
         // input = ":a todo :s complete :t a b c def";
@@ -166,9 +199,9 @@ public class Program {
         var tokens   = Tokenizer.Tokenize(input);
         var commands = Parser.Parse(tokens);
 
-        foreach (var c in commands) {
-            c.Debug();
-        }
+        // foreach (var c in commands) {
+        //     c.Debug();
+        // }
         
         return commands;
     }
@@ -191,15 +224,13 @@ public class Program {
                     break;
 
                 case SetTags setTags:
-                    
-                    if (file.FmTags.Value.IsSome(out var values)) {
-                        values.AddRange(setTags.Tags);
 
-                        file.FmTags.Set([..values.Distinct()]);
+                    if (!file.FmTags.Value.IsSome(out var values)) {
+                        values = [];
                     }
-                    else {
-                        file.FmTags.Set(setTags.Tags);
-                    }
+
+                    values.AddRange(setTags.Tags);
+                    file.FmTags.Set([..values.Distinct()]);
 
                     break;
 
@@ -207,7 +238,8 @@ public class Program {
                     throw new Exception($"Unknown command: {cmd.GetType().Name}");
             }
         }
-
+        
+        // TODO: check if file has been modified before writing to disk
         file.WriteToDisk();
     }
 
