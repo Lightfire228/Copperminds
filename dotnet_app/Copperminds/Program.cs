@@ -1,7 +1,9 @@
 ﻿
 using System.Data;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using Copperminds;
+using Copperminds.Cli;
 using Copperminds.VaultIndex;
 using Markdig.Extensions.Tables;
 using Microsoft.Extensions.Logging;
@@ -25,9 +27,14 @@ public class Program {
         Vault vault       = BuildVault();
         var (app, window) = BuildUi   (vault);
 
-        using(app)
-        using(window) {
-            app.Run(window);
+        try {
+            using(app)
+            using(window) {
+                app.Run(window);
+            }
+        }
+        catch(Exception e) {
+            Log.Error(e, "Uncaught error");
         }
 
     }
@@ -102,15 +109,29 @@ public class Program {
         };
         
         tableView.HandlingHotKey += (_, args) => {
-            Log.Debug("hotkey called");
+            args.Handled = true;
 
             var result = window.Prompt<TextField, string>(
                 beginInitHandler: prompt => {
                     prompt.Title = "Command palette";
-                    prompt.GetWrappedView().Width = 40;
 
+                    prompt.GetWrappedView().Width = 100;
+
+                    // TODO: this doesn't work
+                    prompt.GetWrappedView().Text  = ":";
+                    prompt.GetWrappedView().ClearAllSelection();
                 }
             );
+
+            if (result == null) {
+                return;
+            }
+
+            if (!result.StartsWith(":")) {
+                result = ":" + result;
+            }
+
+            app.WithErrorBox(() => RunCommands(ParseCommand(result)));
 
             Log.Debug("prompt result: {result}", result);
         };
@@ -128,7 +149,23 @@ public class Program {
         return tableView;
     }
 
-    
+    // TODO:
+    static List<VaultCommand> ParseCommand(string input) {
+        List<VaultCommand> commands = [];
+        
+        var tokens = new Tokenizer(input).Tokenize();
+
+        foreach (var t in tokens) {
+            Log.Debug("Token {kind} '{value}'", t.Kind, t.Lexeme);
+        }
+
+        throw new Exception("todo");
+    }
+
+    // TODO:
+    static void RunCommands(List<VaultCommand> commands) {
+        throw new Exception("todo");
+    }
 
 }
 static class AppExtension {
@@ -137,8 +174,18 @@ static class AppExtension {
             func();
         }
         catch (Exception e) {
-            Log.Error(e, "Uncaught error");
+            Log.Error(e, "Error while running");
             MessageBox.ErrorQuery(app, e.Message, "Ok");
         }
     }
+}
+
+class VaultCommand {}
+
+class SetInfo: VaultCommand {}
+class SetType: VaultCommand {
+    public required FmType Type { get; set; }
+}
+class SetAction: VaultCommand {
+    public required FmAction Action { get; set; }
 }
