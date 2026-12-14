@@ -1,5 +1,6 @@
 using Microsoft.VisualBasic;
 using RustyOptions;
+using Serilog.Debugging;
 using YamlDotNet.RepresentationModel;
 
 namespace Copperminds.VaultIndex;
@@ -32,7 +33,7 @@ public enum FmStatus {
 
 
 public static class FmExtensions {
-    
+
     public static string? GetKey(this FmProperty prop) => prop switch {
         FmProperty.Type   => "type",
         FmProperty.Action => "action",
@@ -68,20 +69,9 @@ public static class FmExtensions {
             return default;
         }
 
-        static string getKey(T t) {
-            try {
-                dynamic value = t;
-                return (string) FmExtensions.GetKey(value);
-            }
-            // TODO: filter catch to "method not found exception"
-            catch {
-                throw new Exception($"Type '{typeof(T).Name}' does not have an 'FmExtensions.GetKey(this) -> string?' function");
-            }
-        }
-
         Dictionary<string, T> values = Enum.GetValues<T>()
             .ToList      ()
-            .Select      (x => (getKey(x), x))
+            .Select      (x => (GetKey(x), x))
             .ToDictionary()
         ;
 
@@ -90,6 +80,25 @@ public static class FmExtensions {
         }
 
         return new(result);
+    }
+
+    public static void WriteToFm<T>(T t, YamlMappingNode fm, FmProperty prop) where T: struct, Enum {
+        var key   = prop.GetKey() ?? throw new Exception($"Unable to get key: {t}");
+        var value = GetKey(t);
+
+        fm.Children[key] = value;
+    }
+
+    static string GetKey<T>(T t) where T: struct, Enum {
+        try {
+            dynamic value = t;
+            return (string) FmExtensions.GetKey(value);
+        }
+        // TODO: filter catch to "method not found exception"
+        catch {
+            throw new Exception($"Type '{typeof(T).Name}' does not have an 'FmExtensions.GetKey(this) -> string?' function");
+        }
+
     }
 }
 
@@ -135,6 +144,32 @@ where
         Modified = modified,
     };
 
+
     public bool Eq(T value) => Value == new Option<T>(value);
+
+    public bool WriteToFm(YamlMappingNode fm, FmProperty prop, Func<T, YamlNode> getYamlValue) {
+        if (!Modified) {
+            return false;
+        }
+
+        var key = prop.GetKey() ?? throw new Exception($"No key for property: {prop}");
+        Modified = false;
+
+        if (Value.IsSome(out var value)) {
+            fm.Children[key] = getYamlValue(value);
+
+        }
+        else {
+            fm.Children.Remove(key);
+        }
+
+        Modified = false;
+        return true;
+    }
+
+    public void Set(T t) {
+        Modified = true;
+        Value    = new(t);
+    }
 }
 

@@ -33,6 +33,7 @@ public partial class Vault {
         ];
     }
 
+
     // public void 
 
     #region static utils
@@ -140,5 +141,32 @@ public partial class VaultFile {
     public bool IsArchived         () => FmStatus.Eq(Vi.FmStatus.Archived)  || FmStatus.Eq(Vi.FmStatus.Archive);
     public bool IsComplete         () => FmStatus.Eq(Vi.FmStatus.Completed) || FmStatus.Eq(Vi.FmStatus.Complete);
 
+
+    public void WriteToDisk() {
+        bool modified = false;
+
+        var yaml = Yaml ?? [];
+
+        modified |= FmType  .WriteToFm(yaml, FmProperty.Type,   (type)   => type  .GetKey()!);
+        modified |= FmAction.WriteToFm(yaml, FmProperty.Action, (action) => action.GetKey()!);
+        modified |= FmStatus.WriteToFm(yaml, FmProperty.Status, (status) => status.GetKey()!);
+        modified |= FmTags  .WriteToFm(yaml, FmProperty.Tags,   (tags)   => new YamlSequenceNode(tags.Select(x => new YamlScalarNode(x))));
+
+        if (!modified) {
+            return;
+        }
+
+        Yaml = yaml;
+
+        if (Yaml == null || Yaml.Children.Count == 0) {
+            File.WriteAllText(Path, MdText);
+            return;
+        }
+
+        var serializer = new SerializerBuilder().WithIndentedSequences().Build();
+
+        string text = $"---\n{serializer.Serialize(Yaml)}---\n{MdText}";
+        File.WriteAllText(Path, text);
+    }
 
 }

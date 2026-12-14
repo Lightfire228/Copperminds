@@ -131,7 +131,16 @@ public class Program {
                 result = ":" + result;
             }
 
-            app.WithErrorBox(() => RunCommands(ParseCommand(result)));
+            int? row = tableView.Value?.SelectedCell.Y;
+
+            if (row == null) {
+                return;
+            }
+
+            var file = vault.Files[row.Value];
+
+
+            app.WithErrorBox(() => RunCommands(file, ParseCommand(result)));
 
             Log.Debug("prompt result: {result}", result);
         };
@@ -152,7 +161,7 @@ public class Program {
     // TODO:
     static List<VaultCommand> ParseCommand(string input) {
 
-        input = ":a todo :s complete :t a b c def";
+        // input = ":a todo :s complete :t a b c def";
 
         var tokens   = Tokenizer.Tokenize(input);
         var commands = Parser.Parse(tokens);
@@ -160,13 +169,46 @@ public class Program {
         foreach (var c in commands) {
             c.Debug();
         }
-
-        throw new Exception("todo");
+        
+        return commands;
     }
 
-    // TODO:
-    static void RunCommands(List<VaultCommand> commands) {
-        throw new Exception("todo");
+    static void RunCommands(VaultFile file, List<VaultCommand> commands) {
+
+        foreach (var cmd in commands) {
+            switch (cmd) {
+                case SetInfo setInfo:
+                    file.FmType.Set(FmType.Info);
+                    break;
+
+                case SetAction setAction:
+                    file.FmType  .Set(FmType.Action);
+                    file.FmAction.Set(setAction.Action);
+                    break;
+
+                case SetStatus setStatus:
+                    file.FmStatus.Set(setStatus.Status);
+                    break;
+
+                case SetTags setTags:
+                    
+                    if (file.FmTags.Value.IsSome(out var values)) {
+                        values.AddRange(setTags.Tags);
+
+                        file.FmTags.Set([..values.Distinct()]);
+                    }
+                    else {
+                        file.FmTags.Set(setTags.Tags);
+                    }
+
+                    break;
+
+                default:
+                    throw new Exception($"Unknown command: {cmd.GetType().Name}");
+            }
+        }
+
+        file.WriteToDisk();
     }
 
 }
