@@ -151,12 +151,14 @@ public class Program {
 
     // TODO:
     static List<VaultCommand> ParseCommand(string input) {
-        List<VaultCommand> commands = [];
-        
-        var tokens = new Tokenizer(input).Tokenize();
 
-        foreach (var t in tokens) {
-            Log.Debug("Token {kind} '{value}'", t.Kind, t.Lexeme);
+        input = ":a todo :s complete :t a b c def";
+
+        var tokens   = Tokenizer.Tokenize(input);
+        var commands = Parser.Parse(tokens);
+
+        foreach (var c in commands) {
+            c.Debug();
         }
 
         throw new Exception("todo");
@@ -180,12 +182,3 @@ static class AppExtension {
     }
 }
 
-class VaultCommand {}
-
-class SetInfo: VaultCommand {}
-class SetType: VaultCommand {
-    public required FmType Type { get; set; }
-}
-class SetAction: VaultCommand {
-    public required FmAction Action { get; set; }
-}
