@@ -105,41 +105,38 @@ public class Program {
             FullRowSelect = true,
         };
 
-        void loadTable() {
+        List<VaultFile> filtered = [];
 
-            vault .Rebuild();
-            dataTable.Clear();
+        LoadTableData(vault, tableView, dataTable, filtered);
 
-            int i = 0;
-            foreach (var f in vault.Files) {
-                dataTable.Rows.Add(i++, f.FileName);
+        VaultFile? getFile() {
+            int? row = tableView.Value?.SelectedCell.Y;
+
+
+            if (row == null) {
+                return null;
             }
 
-            Log.Debug("reload indedx");
+            return filtered[row.Value];
 
-            dataTable.AcceptChanges();
-            tableView.SetNeedsDraw();
         }
 
-        loadTable();
 
-        watcher.Changed += (_, _) => { loadTable(); };
-        watcher.Deleted += (_, _) => { loadTable(); };
-        watcher.Created += (_, _) => { loadTable(); };
-        watcher.Renamed += (_, _) => { loadTable(); };
+        watcher.Changed += (_, _) => { LoadTableData(vault, tableView, dataTable, filtered); };
+        watcher.Deleted += (_, _) => { LoadTableData(vault, tableView, dataTable, filtered); };
+        watcher.Created += (_, _) => { LoadTableData(vault, tableView, dataTable, filtered); };
+        watcher.Renamed += (_, _) => { LoadTableData(vault, tableView, dataTable, filtered); };
 
 
         tableView.Activated += (_, args) => {
 
-            int? row = tableView.Value?.SelectedCell.Y;
+            var file = getFile();
 
-            if (row == null) {
+            if (file == null) {
                 return;
             }
 
-            var filename = vault.Files[row.Value].FileName;
-
-            app.WithErrorBox(() => Obsidian.OpenFile(filename));
+            app.WithErrorBox(() => Obsidian.OpenFile(file.FileName));
         };
         
         tableView.HandlingHotKey += (_, args) => {
@@ -165,14 +162,11 @@ public class Program {
                 result = ":" + result;
             }
 
-            int? row = tableView.Value?.SelectedCell.Y;
+            var file = getFile();
 
-            if (row == null) {
+            if (file == null) {
                 return;
             }
-
-            var file = vault.Files[row.Value];
-
 
             app.WithErrorBox(() => RunCommands(file, ParseCommand(result)));
 
@@ -187,10 +181,30 @@ public class Program {
         tableView.KeyBindings.Add   (colonKey, Command.HotKey);
 
 
-
-
         return tableView;
     }
+
+    static void LoadTableData(Vault vault, TableView tableView, DataTable dataTable, List<VaultFile> filtered) {
+
+        vault    .Rebuild();
+        dataTable.Clear();
+        filtered .Clear();
+
+        var files = vault.Files.Where(TableFilter).Select((f, i) => (f, i));
+
+        foreach (var (f, i) in files) {
+
+            filtered.Add(f);
+            dataTable.Rows.Add(i, f.FileName);
+        }
+
+        Log.Debug("reload indedx");
+
+        dataTable.AcceptChanges();
+        tableView.SetNeedsDraw();
+    }
+
+    static bool TableFilter(VaultFile file) => file.NeedsSorting();
 
     static List<VaultCommand> ParseCommand(string input) {
 
