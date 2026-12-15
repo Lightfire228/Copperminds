@@ -1,5 +1,6 @@
 ﻿
 using System.Data;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Copperminds;
@@ -7,6 +8,7 @@ using Copperminds.Cli;
 using Copperminds.VaultIndex;
 using Markdig.Extensions.Tables;
 using Microsoft.Extensions.Logging;
+using Microsoft.VisualBasic.FileIO;
 using Serilog;
 using Terminal.Gui.App;
 using Terminal.Gui.Drivers;
@@ -89,25 +91,18 @@ public class Program {
         
         var colonKey = new Key(KeyCode.ShiftMask | (KeyCode) ':');
 
-        DataTable dataTable = new() {};
-        dataTable.Columns.AddRange([
-            new DataColumn("Row",       typeof(int)),
-            new DataColumn("File name", typeof(string)),
-        ]);
-
 
         TableView tableView = new() {
             X             = 0,
             Y             = 0,
             Width         = Dim.Fill(),
             Height        = Dim.Fill(),
-            Table         = new DataTableSource(dataTable),
             FullRowSelect = true,
         };
 
         List<VaultFile> filtered = [];
 
-        LoadTableData(vault, tableView, dataTable, filtered);
+        LoadTableData(vault, tableView, filtered);
 
         VaultFile? getFile() {
             int? row = tableView.Value?.SelectedCell.Y;
@@ -122,10 +117,10 @@ public class Program {
         }
 
 
-        watcher.Changed += (_, _) => { LoadTableData(vault, tableView, dataTable, filtered); };
-        watcher.Deleted += (_, _) => { LoadTableData(vault, tableView, dataTable, filtered); };
-        watcher.Created += (_, _) => { LoadTableData(vault, tableView, dataTable, filtered); };
-        watcher.Renamed += (_, _) => { LoadTableData(vault, tableView, dataTable, filtered); };
+        watcher.Changed += (_, _) => { LoadTableData(vault, tableView, filtered); };
+        watcher.Deleted += (_, _) => { LoadTableData(vault, tableView, filtered); };
+        watcher.Created += (_, _) => { LoadTableData(vault, tableView, filtered); };
+        watcher.Renamed += (_, _) => { LoadTableData(vault, tableView, filtered); };
 
 
         tableView.Activated += (_, args) => {
@@ -175,8 +170,10 @@ public class Program {
 
         tableView.KeyBindings.Remove(Key.CursorUp);
         tableView.KeyBindings.Remove(Key.CursorDown);
+        tableView.KeyBindings.Remove(Key.Enter);
         tableView.KeyBindings.Add   (Key.CursorUp,   [Command.Up,   Command.Activate]);
         tableView.KeyBindings.Add   (Key.CursorDown, [Command.Down, Command.Activate]);
+        tableView.KeyBindings.Add   (Key.Enter,      Command.Activate);
 
         tableView.KeyBindings.Add   (colonKey, Command.HotKey);
 
@@ -184,10 +181,16 @@ public class Program {
         return tableView;
     }
 
-    static void LoadTableData(Vault vault, TableView tableView, DataTable dataTable, List<VaultFile> filtered) {
+    static void LoadTableData(Vault vault, TableView tableView, List<VaultFile> filtered) {
+
+        DataTable dataTable = new() {};
+        dataTable.Columns.AddRange([
+            new DataColumn("Row",       typeof(int)),
+            new DataColumn("File name", typeof(string)),
+        ]);
+
 
         vault    .Rebuild();
-        dataTable.Clear();
         filtered .Clear();
 
         var files = vault.Files.Where(TableFilter).Select((f, i) => (f, i));
@@ -200,8 +203,12 @@ public class Program {
 
         Log.Debug("reload indedx");
 
-        dataTable.AcceptChanges();
+        tableView.Table = new DataTableSource(dataTable);
         tableView.SetNeedsDraw();
+        tableView.EnsureValidScrollOffsets();
+        tableView.EnsureCursorIsVisible();
+        
+
     }
 
     static bool TableFilter(VaultFile file) => file.NeedsSorting();
@@ -246,6 +253,20 @@ public class Program {
                     values.AddRange(setTags.Tags);
                     file.FmTags.Set([..values.Distinct()]);
 
+                    break;
+                
+                case DeleteFile:
+
+                    if (commands.Count > 1) {
+                        throw new Exception("Delete command must be the only command used");
+                    }
+
+                    #if Windows
+                        Process.Start("recycle", ["-f", file.Path]);
+                    #else
+                        Process.Start("trash-put", [file.Path]);
+                    #endif
+                    
                     break;
 
                 default:

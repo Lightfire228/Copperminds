@@ -15,11 +15,17 @@ public abstract class VaultCommand {
 public class SetInfo: VaultCommand {
     public override void Debug() => Log.Debug("SetInfo");
 }
+
+public class DeleteFile: VaultCommand {
+    public override void Debug() => Log.Debug("DeleteFile");
+}
+
 public class SetType: VaultCommand {
     public required FmType Type { get; set; }
 
     public override void Debug() => Log.Debug("SetType ({type})", Type);
 }
+
 public class SetAction: VaultCommand {
     public required FmAction Action { get; set; }
 
@@ -209,6 +215,10 @@ public class Parser(List<Token> tokens) {
 
                 case "i":
                     results.Add(new SetInfo());
+                    break;
+
+                case "d":
+                    results.Add(new DeleteFile());
                     break;
 
                 case "t":
