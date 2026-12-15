@@ -38,6 +38,7 @@ public partial class Vault {
                 }
                 : VaultFile.NoFm(f.FullName, file.Md);
             })
+            .OrderBy(x => x.FileName)
     ];
 
     public void Rebuild() {

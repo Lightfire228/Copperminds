@@ -261,8 +261,9 @@ public class Program {
                         throw new Exception("Delete command must be the only command used");
                     }
 
+
                     #if Windows
-                        Process.Start("recycle", ["-f", file.Path]);
+                        FileSystem.DeleteFile(file.Path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
                     #else
                         Process.Start("trash-put", [file.Path]);
                     #endif
