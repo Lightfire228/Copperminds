@@ -64,6 +64,26 @@ public static class FmExtensions {
         _                  => null,
     };
 
+    public static string? GetAlias(this FmType prop) => prop switch {
+        FmType.Info   => "i",
+        FmType.Action => "a",
+        _             => null,
+    };
+
+    public static string? GetAlias(this FmAction prop) => prop switch {
+        FmAction.Todo         => "t",
+        FmAction.Backlog      => "b",
+        FmAction.MaybeSomeday => "m",
+        FmAction.WaitingFor   => "w",
+        _                     => null,
+    };
+
+    public static string? GetAlias(this FmStatus prop) => prop switch {
+        FmStatus.Archived  => "a",
+        FmStatus.Completed => "c",
+        _                  => null,
+    };
+
     public static Option<T> ParseProp<T>(string? value) where T: struct, Enum {
         if (value == null) {
             return default;
@@ -72,6 +92,25 @@ public static class FmExtensions {
         Dictionary<string, T> values = Enum.GetValues<T>()
             .ToList      ()
             .Select      (x => (GetKey(x), x))
+            .ToDictionary()
+        ;
+
+        if (!values.TryGetValue(value, out var result)) {
+            return default;
+        }
+
+        return new(result);
+    }
+
+    public static Option<T> ParsePropAlias<T>(string? value) where T: struct, Enum {
+        if (value == null) {
+            return default;
+        }
+
+        Dictionary<string, T> values = Enum.GetValues<T>()
+            .ToList      ()
+            .Select      (x => (GetAlias(x), x))
+            .Where       (x => x.Item1 != null)
             .ToDictionary()
         ;
 
@@ -97,6 +136,18 @@ public static class FmExtensions {
         // TODO: filter catch to "method not found exception"
         catch {
             throw new Exception($"Type '{typeof(T).Name}' does not have an 'FmExtensions.GetKey(this) -> string?' function");
+        }
+
+    }
+
+    static string GetAlias<T>(T t) where T: struct, Enum {
+        try {
+            dynamic value = t;
+            return (string) FmExtensions.GetAlias(value);
+        }
+        // TODO: filter catch to "method not found exception"
+        catch {
+            throw new Exception($"Type '{typeof(T).Name}' does not have an 'FmExtensions.GetAlias(this) -> string?' function");
         }
 
     }

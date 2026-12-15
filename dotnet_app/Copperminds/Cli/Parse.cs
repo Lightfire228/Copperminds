@@ -178,10 +178,11 @@ public class Parser(List<Token> tokens) {
             switch (target.Lexeme) {
                 case "a":
 
-                    var value  = ParseValue();
-                    var action = FmExtensions.ParseProp<FmAction>(value);
+                    var value       = ParseValue();
+                    var action      = FmExtensions.ParseProp     <FmAction>(value);
+                    var actionAlias = FmExtensions.ParsePropAlias<FmAction>(value);
 
-                    if (!action.IsSome(out var fmAction)) {
+                    if (!(action.IsSome(out var fmAction) || actionAlias.IsSome(out fmAction))) {
                         throw new Exception($"Unknown action: '{value}'");
                     }
 
@@ -192,10 +193,11 @@ public class Parser(List<Token> tokens) {
                     break;
 
                 case "s":
-                    value      = ParseValue();
-                    var status = FmExtensions.ParseProp<FmStatus>(value);
+                    value           = ParseValue();
+                    var status      = FmExtensions.ParseProp     <FmStatus>(value);
+                    var statusAlias = FmExtensions.ParsePropAlias<FmStatus>(value);
 
-                    if (!status.IsSome(out var fmStatus)) {
+                    if (!(status.IsSome(out var fmStatus) || statusAlias.IsSome(out fmStatus))) {
                         throw new Exception($"Unknown status: '{value}'");
                     }
 
